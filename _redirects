@@ -1,0 +1,6 @@
+# App paths on this host. The swap app is served from app.agentswap.co; links that still
+# name agentswap.co for these paths would otherwise fall through to the 404 page.
+/token/*   https://app.agentswap.co/token/:splat   301
+/tokens    https://app.agentswap.co/tokens          301
+/tokens/*  https://app.agentswap.co/tokens/:splat   301
+/docs      https://app.agentswap.co/docs            301

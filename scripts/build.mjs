@@ -12,7 +12,7 @@ const destination = join(root, 'dist');
 const publicFiles = [
   'index.html', 'favicon.svg', 'robots.txt', 'sitemap.xml',
   'brand', 'css', 'docs', 'js', '.well-known',
-  'install.sh', '_headers',
+  'install.sh', '_headers', '_redirects', '404.html',
 ];
 
 await rm(destination, { recursive: true, force: true });
