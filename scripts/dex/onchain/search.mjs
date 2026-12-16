@@ -1,5 +1,5 @@
 /* Finds the pools that pair listed tokens with the wrapped native token or a dollar stablecoin.
- * Exports: findPools and the Found type. Dependencies: rpc, sources. */
+ * Exports: findPools, lookupKey, NATIVE and the Found type. Dependencies: rpc, sources. */
 // @ts-check
 import { multicall, pad, rpc, word, wordAddress } from './rpc.mjs';
 
@@ -30,6 +30,7 @@ function query({ kind, address }, token, quote, param) {
     bins: `0x6622e0d7${pair}`,
     maverick: `0xe262790d${ordered}${pad(0)}${pad(LIST_LIMIT)}`,
     curve: `0xa064072b${pair}`,
+    numbered: '0x',
   }[kind];
   return { to: address, data };
 }
@@ -58,31 +59,55 @@ function pairsOf({ wrapped, dollars }, tokens) {
   ];
 }
 
-/** `factory` is the contract that listed the pool. @param {Source} source @param {Asset[]} tokens @returns {Promise<(Found & { factory: string })[]>} */
-export async function findPools(source, tokens) {
-  for (const { exchange, address } of source.factories) {
-    if (await rpc(source.current, 'eth_getCode', [address, 'latest']) === '0x') throw new Error(`No contract at the ${exchange} factory`);
-  }
-  const pairs = pairsOf(source, tokens);
-  const queries = source.factories.flatMap((factory) => {
+/** Names one lookup in the settings, so that a new fee tier counts as new. @param {Factory} factory @param {number} param */
+export const lookupKey = ({ address }, param) => `${address}:${param}`;
+
+/** @typedef {{ pool: string, factory: Factory, param: number, assets: string[] }} Listing */
+
+/** Asks each factory for the pools of every pair. @param {Source} source @param {Asset[]} tokens @param {string[][]} pairs @returns {Promise<Listing[]>} */
+async function listedByPair(source, tokens, pairs) {
+  const queries = source.factories.filter(({ kind }) => kind !== 'numbered').flatMap((factory) => {
     const asked = pairs.map((assets) => ({ assets, quote: assets[1] }));
     // Curve lists a pool that holds unwrapped ETH under a stand-in address.
     if (factory.kind === 'curve') asked.push(...[...tokens, ...source.dollars].map(({ address }) => ({ assets: [address, source.wrapped.address], quote: CURVE_NATIVE })));
     return asked.flatMap(({ assets, quote }) => factory.params.map((param) => ({ factory, param, assets, call: query(factory, assets[0], quote, param) })));
   });
   const answers = await multicall(source.current, queries.map(({ call }) => call));
-  /** @type {Map<string, Found & { factory: string }>} */
-  const found = new Map();
-  queries.forEach(({ factory, param, assets }, index) => {
-    for (const address of poolsIn(factory.kind, answers[index])) {
-      const known = found.get(address);
-      if (known) {
-        known.assets = [...new Set([...known.assets, ...assets])];
-        continue;
-      }
-      const stable = factory.kind.startsWith('solidly') && param === 1 ? { stable: true } : {};
-      found.set(address, { address, exchange: factory.exchange, kind: factory.kind, fee: feeOf(factory, param), ...stable, assets: [...assets], factory: factory.address });
-    }
+  return queries.flatMap(({ factory, param, assets }, index) => poolsIn(factory.kind, answers[index]).map((pool) => ({ pool, factory, param, assets })));
+}
+
+/** Reads every pool of a factory that numbers them from 1 and keeps the given pairs.
+ * @param {string[]} urls @param {Factory} factory @param {string[][]} pairs @returns {Promise<Listing[]>} */
+async function listedByNumber(urls, factory, pairs) {
+  const wanted = new Map(pairs.flatMap((pair) => [pair, [...pair].reverse()].map((key) => [key.join(), pair])));
+  const [next] = await multicall(urls, [{ to: factory.address, data: '0x810d36d9' }]);
+  const calls = Array.from({ length: Number(word(next) ?? 1n) - 1 }, (_, index) => ({ to: factory.address, data: `0x158b67fa${pad(index + 1)}` }));
+  const pools = (await multicall(urls, calls)).flatMap((answer) => wordAddress(answer) ?? []);
+  const settings = await multicall(urls, pools.map((to) => ({ to, data: '0xbcdb4dad' })));
+  return pools.flatMap((pool, index) => {
+    const assets = wanted.get([wordAddress(settings[index], 1), wordAddress(settings[index], 2)].join());
+    return assets ? [{ pool, factory, param: factory.params[0], assets }] : [];
   });
+}
+
+/** `origin` is the lookup that found the pool. @param {Source} source @param {Asset[]} tokens @returns {Promise<(Found & { origin: string })[]>} */
+export async function findPools(source, tokens) {
+  for (const { exchange, address } of source.factories) {
+    if (await rpc(source.current, 'eth_getCode', [address, 'latest']) === '0x') throw new Error(`No contract at the ${exchange} factory`);
+  }
+  const pairs = pairsOf(source, tokens);
+  const listings = await listedByPair(source, tokens, pairs);
+  for (const factory of source.factories.filter(({ kind }) => kind === 'numbered')) listings.push(...await listedByNumber(source.current, factory, pairs));
+  /** @type {Map<string, Found & { origin: string }>} */
+  const found = new Map();
+  for (const { pool: address, factory, param, assets } of listings) {
+    const known = found.get(address);
+    if (known) {
+      known.assets = [...new Set([...known.assets, ...assets])];
+      continue;
+    }
+    const stable = factory.kind.startsWith('solidly') && param === 1 ? { stable: true } : {};
+    found.set(address, { address, exchange: factory.exchange, kind: factory.kind, fee: feeOf(factory, param), ...stable, assets: [...assets], origin: lookupKey(factory, param) });
+  }
   return [...found.values()];
 }

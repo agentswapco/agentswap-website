@@ -10,7 +10,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 /** @typedef {(number | null)[]} Series One entry per day; null means no reading. */
 /** @typedef {Asset & { supply: Series }} StoredToken */
 /** @typedef {Found & { held: Series[], rate: Series }} StoredPool */
-/** `searched` is the day of the last full search for tokens and pools, `covered` the listed contracts it used.
+/** `searched` is the day of the last full search for tokens and pools, `covered` the settings it used.
  * @typedef {{ chainId: number, searched: string, covered: string[], days: string[], blocks: number[], tokens: StoredToken[], pools: StoredPool[] }} Store */
 
 /** @param {string} slug */
@@ -52,6 +52,7 @@ export function extend(store, tokens, pools) {
       store.pools.push(added);
       return [added];
     }
+    saved.exchange = pool.exchange;
     const assets = pool.assets.filter((asset) => !saved.assets.includes(asset));
     saved.assets.push(...assets);
     saved.held.push(...assets.map(blank));

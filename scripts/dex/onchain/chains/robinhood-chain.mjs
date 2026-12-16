@@ -34,5 +34,6 @@ export const robinhoodChain = {
     { exchange: 'SwapHood V3', kind: 'v3', address: '0x0ec554f0bff0be6c99d1e95c8015bb0950f6a2c7', params: [80, 100, 500, 1800, 2500, 10000] },
     { exchange: 'RobinSwap V3', kind: 'v3', address: '0xea561e058313b96011e5070ca7d0f027a44e3748', params: [100, 500, 2500, 3000, 10000] },
     { exchange: 'Sheriff (Algebra)', kind: 'algebra', address: '0x21fd9ab06cc927e66013e89b045c26b3ede7bb20', params: [0] },
+    { exchange: 'Metric', kind: 'numbered', address: '0x2a53833cc95548cf52c7b159110e22d3a9018f32', params: [0] },
   ],
 };

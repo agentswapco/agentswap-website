@@ -29,13 +29,16 @@ function answersOf(values) {
   return `0x${hex(32)}${hex(values.length)}${heads}${tails}`;
 }
 
-/** `state(block)` returns { pairs: { 'token/quote': pool }, curve: { 'token/quote': pool }, balances: { 'token@holder': amount }, supplies: { token: amount } };
+/** `state(block)` returns { pairs: { 'token/quote': pool }, curve: { 'token/quote': pool }, numbered: [{ address, sides }], balances: { 'token@holder': amount }, supplies: { token: amount } };
  * blocks are `spacing` seconds apart. `fail(method, block)` can throw. */
 export function fakeChain({ latest, spacing, state, fail = () => {} }) {
   const answer = (block, { to, data }) => {
-    const { pairs = {}, curve = {}, balances = {}, supplies = {} } = state(block);
+    const { pairs = {}, curve = {}, numbered = [], balances = {}, supplies = {} } = state(block);
     const argument = (index) => `0x${data.slice(10 + index * 64 + 24, 10 + index * 64 + 64)}`;
     if (data.startsWith('0xe6a43905')) return pairs[`${argument(0)}/${argument(1)}`] ?? 0;
+    if (data.startsWith('0x810d36d9')) return numbered.length + 1;
+    if (data.startsWith('0x158b67fa')) return numbered[Number(BigInt(`0x${data.slice(10)}`)) - 1].address;
+    if (data.startsWith('0xbcdb4dad')) return [0, ...numbered.find(({ address }) => address === to).sides];
     if (data.startsWith('0xa064072b')) return [32, 1, curve[`${argument(0)}/${argument(1)}`] ?? 0];
     if (data.startsWith('0x70a08231')) return balances[`${to}@${argument(0)}`];
     if (data.startsWith('0x18160ddd')) return supplies[to];

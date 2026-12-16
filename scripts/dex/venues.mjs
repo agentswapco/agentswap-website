@@ -1,5 +1,5 @@
 /* Public names and pool designs for the exchange ids returned by the Smart Router catalog.
- * Exports: DESIGNS, designOf, describeVenues. Dependencies: none; an unknown id stops the snapshot. */
+ * Exports: DESIGNS, UNREAD, designOf, describeVenues. Dependencies: none; an unknown id stops the snapshot. */
 // @ts-check
 
 export const DESIGNS = {
@@ -48,6 +48,13 @@ const VENUES = {
   ChronosV2: ['Chronos V2', 'mixed'], Zyberswap: ['Zyberswap V3 (Algebra)', 'concentrated'], DeltaSwap: ['DeltaSwap V2', 'product'],
 };
 
+/** Exchanges that are measured or known to run on a chain but have no id in the catalog.
+ * @type {[name: string, design: Design][]} */
+const UNLISTED = [['Metric', 'oracle'], ['Fluid', 'concentrated'], ['Ekubo', 'concentrated']];
+
+/** Exchanges of `UNLISTED` whose pools are not read, by chain. @type {Record<number, string[]>} */
+export const UNREAD = { 1: ['Fluid', 'Ekubo'], 56: [], 4663: [], 8453: ['Fluid'], 42161: ['Fluid'] };
+
 /** One id can stand for another exchange, or for several, on a given chain.
  * @type {Record<number, Record<string, [name: string, design: Design][]>>} */
 const CHAIN_VENUES = {
@@ -57,7 +64,7 @@ const CHAIN_VENUES = {
 
 /** Pool design behind a public name. @param {string} name @returns {Design} */
 export function designOf(name) {
-  const venue = [...Object.values(VENUES), ...Object.values(CHAIN_VENUES).flatMap((ids) => Object.values(ids).flat())].find(([known]) => known === name);
+  const venue = [...Object.values(VENUES), ...UNLISTED, ...Object.values(CHAIN_VENUES).flatMap((ids) => Object.values(ids).flat())].find(([known]) => known === name);
   if (!venue) throw new Error(`No pool design for ${name}`);
   return venue[1];
 }

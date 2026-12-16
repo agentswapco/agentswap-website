@@ -44,6 +44,8 @@ export async function buildDexPages(destination) {
     return { chain, row, source };
   });
   const stores = await Promise.all(listed.map(({ source }) => loadStore(source.slug, source.chainId)));
+  const unfinished = listed.filter((_, index) => !stores[index].searched).map(({ chain }) => chain.name);
+  if (unfinished.length) throw new Error(`The history of ${unfinished.join(', ')} is not complete: run scripts/dex/onchain/update.mjs`);
   /** @param {Store[]} days */
   const modelled = (days) => listed.map((entry, index) => ({ ...entry, model: buildModel(days[index], entry.source) }));
   const directory = join(destination, 'dex');

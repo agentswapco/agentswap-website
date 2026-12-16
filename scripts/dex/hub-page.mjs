@@ -10,7 +10,7 @@ import { catalogNote, exchangeNote, poolNote, reuseCard, reuseLine } from './das
 import { chainTabs, chartData, dataset, ranges } from './dashboard/page.mjs';
 import { dataTable, latest, moves, ratio } from './dashboard/rows.mjs';
 import { count, longDate } from './tables.mjs';
-import { DESIGNS } from './venues.mjs';
+import { DESIGNS, UNREAD } from './venues.mjs';
 
 /** @typedef {import('./tables.mjs').Row} Row */
 /** @typedef {import('./dashboard/model.mjs').Model} Model */
@@ -23,8 +23,8 @@ const POOLS_LISTED = 40;
 const PRICE_CHAINS = new Set([1, 56]);
 const NOTES = {
   liquidity: 'Both sides of every measured pool, outside the exchanges that keep all pools in one contract. Each chain page names the tokens and exchanges covered.',
-  v4: 'ETH or BNB, stablecoins and listed tokens held by the Uniswap V4 contract on each chain. Other tokens are not counted.',
-  stables: 'Supply of the dollar stablecoins that the measured pools trade against, counted at one dollar each.',
+  v4: 'ETH or BNB, the main stablecoins and listed tokens held by the Uniswap V4 contract on each chain. Other tokens, including other stablecoins, are left out.',
+  stables: 'Supply of the main dollar stablecoins that the measured pools trade against, counted at one dollar each. Other stablecoins are left out.',
 };
 
 const DESIGN_NOTES = `<section class="card" aria-labelledby="types"><h2 id="types">Pool designs in plain words</h2>
@@ -59,12 +59,13 @@ function chainTable(chains) {
   const rows = chains.map(({ chain, row, model }) => {
     const [liquidity, v4, stables] = [model.charts.liquidity, model.charts.v4, model.charts.stables].map(totals);
     const measured = [...model.exchanges].map(([name, values]) => ({ name, value: latest(values) })).sort((a, b) => b.value - a.value);
+    const exchanges = exchangeRows(row, model).length;
     const share = measured[0].value / measured.reduce((total, { value }) => total + value, 0);
     const figure = (/** @type {number[]} */ values) => [{ html: usd(latest(values)), sort: latest(values) }, { html: delta(values, 30), sort: ratio(values, 30) }];
     return [
       { html: `<a href="/dex/${chain.slug}"><b>${chain.name}</b></a>` }, ...figure(liquidity), ...figure(v4), ...figure(stables),
       { html: `${escapeHtml(measured[0].name)}, ${percent(share)}` },
-      { html: String(exchangeRows(row.venues, model).length), sort: exchangeRows(row.venues, model).length },
+      { html: String(exchanges), sort: exchanges },
       { html: count(row.pools.total), sort: row.pools.total }, { html: `${model.blockSeconds.toFixed(2)} s`, sort: model.blockSeconds }, { html: sparkline(thin(liquidity)) },
     ];
   });
@@ -76,7 +77,7 @@ function exchangeTotals(chains) {
   /** @type {Map<string, { design: keyof typeof DESIGNS, chains: string[], values: number[] | null }>} */
   const all = new Map();
   for (const { chain, row, model } of chains) {
-    for (const { name, design, values } of exchangeRows(row.venues, model)) {
+    for (const { name, design, values } of exchangeRows(row, model)) {
       const entry = all.get(name) ?? { design, chains: [], values: null };
       entry.chains.push(chain.name);
       if (values) entry.values = entry.values ? entry.values.map((value, day) => value + values[day]) : values;
@@ -145,7 +146,7 @@ export function hubPage(chains, catalogDate) {
         <section class="wide" aria-labelledby="exchanges">
           <div class="section-head"><h2 id="exchanges">Exchanges</h2></div>
           ${exchangeTable(exchanges)}
-          ${exchangeNote(shared, 'ETH or BNB, stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin")}
+          ${exchangeNote(shared, 'the ETH or BNB, main stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin", [...new Set(chains.flatMap(({ chain }) => UNREAD[chain.id]))])}
         </section>
         <section class="wide" aria-labelledby="largest-pools">
           <div class="section-head"><h2 id="largest-pools">Largest measured pools on all chains</h2></div>

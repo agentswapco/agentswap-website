@@ -1,10 +1,11 @@
 /* Dashboard page for one chain: facts, stat tiles, charts, token and pool tables, exchange list and notes.
- * Exports: dashboardPage, chainTabs, ranges, chartData, dataset. Dependencies: cards, rows, exchanges, copy, notes, page-shell, chains, tables. */
+ * Exports: dashboardPage, chainTabs, ranges, chartData, dataset. Dependencies: cards, rows, exchanges, copy, notes, page-shell, chains, tables, venues. */
 // @ts-check
 import { compact, FORMATS, usd } from '../../../js/dex/format.js';
 import { renderPage } from '../../page-shell.mjs';
 import { CHAINS } from '../chains.mjs';
 import { designTable, longDate } from '../tables.mjs';
+import { UNREAD } from '../venues.mjs';
 import { chartCard, shareCard, tiles, totals } from './cards.mjs';
 import { copyFor } from './copy.mjs';
 import { exchangeRows } from './exchanges.mjs';
@@ -112,7 +113,7 @@ export const dataset = (path, heading, name, description, date) => ({
 export function dashboardPage(chain, row, catalogDate, model, source) {
   const { days, charts, tokens, pools } = model;
   const copy = copyFor(source, chain.name, model);
-  const exchanges = exchangeRows(row.venues, model);
+  const exchanges = exchangeRows(row, model);
   const stocks = Boolean(source.stockReference);
   const date = days[days.length - 1];
   const path = `/dex/${chain.slug}`;
@@ -133,7 +134,7 @@ export function dashboardPage(chain, row, catalogDate, model, source) {
           ${poolTable(pools, POOLS_LISTED)}
           ${poolNote(model.shared)}
         </section>
-        ${reference(chain, row, exchanges, exchangeNote(model.shared, copy.counted, 'the pools in the first chart'), `${methodCard(copy.method, catalogDate, stocks)}
+        ${reference(chain, row, exchanges, exchangeNote(model.shared, copy.counted, 'the pools in the first chart', UNREAD[chain.id]), `${methodCard(copy.method, catalogDate, stocks)}
           ${reuseCard(path, heading, date)}`)}
         ${chartData(days, charts)}`;
   return renderPage({

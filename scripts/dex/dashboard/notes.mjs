@@ -11,13 +11,13 @@ export const list = (names, word = 'and') => (names.length < 2 ? names.join('') 
 const oneContract = (shared) => `${list(shared)} ${shared.length > 1 ? 'keep' : 'keeps'} all pools in one contract`;
 
 /** @param {string[]} shared */
-export const poolNote = (shared) => `<p class="note">${oneContract(shared)}, so ${shared.length > 1 ? 'their' : 'its'} pools are not listed one by one. Pools of exchanges shown with a dash in the exchange table are not measured. A change is left out when the pool held less than $${CHANGE_FLOOR.toLocaleString('en-US')} at the time.</p>`;
+export const poolNote = (shared) => `<p class="note">${oneContract(shared)}, so ${shared.length > 1 ? 'their' : 'its'} pools are not listed one by one. Exchanges shown with a dash in the exchange table have no measured pool. A change is left out when the pool held less than $${CHANGE_FLOOR.toLocaleString('en-US')} at the time.</p>`;
 
-/** @param {string[]} shared @param {string} counted The assets counted in a shared contract @param {string} others The pools counted for the other exchanges */
-export const exchangeNote = (shared, counted, others) => `<p class="note">${oneContract(shared)}. ${shared.length > 1 ? 'Their figures count' : 'Its figure counts'} the ${counted} held there, not other tokens. The other figures cover ${others}. A dash means the exchange is not measured or has no such pool.</p>`;
+/** @param {string[]} shared @param {string} counted The assets counted in a shared contract @param {string} others The pools counted for the other exchanges @param {string[]} unread Exchanges named without being read */
+export const exchangeNote = (shared, counted, others, unread) => `<p class="note">${oneContract(shared)}. ${shared.length > 1 ? 'Their figures count' : 'Its figure counts'} ${counted} held there, not other tokens. The other figures cover ${others}. A dash under Liquidity means that no pool is measured${unread.length ? `, as for ${list(unread)}, which ${unread.length > 1 ? 'are' : 'is'} not read here` : ''}. A dash under a change means that the earlier figure was below $${CHANGE_FLOOR.toLocaleString('en-US')} or is missing.</p>`;
 
 /** @param {string} date */
-export const catalogNote = (date) => `The exchange list combines the contracts measured here with the Smart Router catalog of ${longDate(date)}, which also gives the number of tracked pools. A tracked pool can be empty. Exchanges found in neither are missing here. Trading volume is not shown.`;
+export const catalogNote = (date) => `The exchange list combines the Smart Router catalog of ${longDate(date)}, which also gives the number of tracked pools, with other exchanges found on-chain. It can be incomplete, and a tracked pool can be empty. Trading volume is not shown.`;
 
 export const reuseLine = '<a href="#reuse">Name AgentSwap as the source</a> when you reuse these figures.';
 

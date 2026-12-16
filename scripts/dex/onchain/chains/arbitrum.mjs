@@ -60,5 +60,6 @@ export const arbitrum = {
     { exchange: 'Camelot V2', kind: 'v2', address: '0x6eccab422d763ac031210895c81787e87b43a652', params: [0] },
     { exchange: 'DeltaSwap V2', kind: 'v2', address: '0xcb85e1222f715a81b8edaeb73b28182fa37cffa8', params: [0], fee: 0.3 },
     { exchange: 'Ramses CL', kind: 'v3', address: '0xaa2cd7477c451e703f3b9ba5663334914763edf8', params: [50, 100, 250, 500, 3000, 10000], variableFee: true },
+    { exchange: 'Metric', kind: 'numbered', address: '0x2a53833cc95548cf52c7b159110e22d3a9018f32', params: [0] },
   ],
 };

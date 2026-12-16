@@ -76,5 +76,6 @@ export const ethereum = {
     { exchange: 'PancakeSwap V3', kind: 'v3', address: '0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865', params: [100, 500, 2500, 10000] },
     { exchange: 'Maverick V2', kind: 'maverick', address: '0x0a7e848aca42d879ef06507fca0e7b33a0a63c1e', params: [0] },
     { exchange: 'Curve', kind: 'curve', address: '0xf98b45fa17de75fb1ad0e7afd971b0ca00e379fc', params: [0] },
+    { exchange: 'Metric', kind: 'numbered', address: '0x2a53833cc95548cf52c7b159110e22d3a9018f32', params: [0] },
   ],
 };

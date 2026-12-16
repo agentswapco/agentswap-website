@@ -81,5 +81,6 @@ export const bnbSmartChain = {
     { exchange: 'MDEX V2', kind: 'v2', address: '0x3cd1c46068daea5ebb0d3f55f6915b10648062b8', params: [0] },
     { exchange: 'SquadSwap V2', kind: 'v2', address: '0x918adf1f2c03b244823cd712e010b6e3cd653dba', params: [0] },
     { exchange: 'Maverick V2', kind: 'maverick', address: '0x0a7e848aca42d879ef06507fca0e7b33a0a63c1e', params: [0] },
+    { exchange: 'Metric', kind: 'numbered', address: '0x2a53833cc95548cf52c7b159110e22d3a9018f32', params: [0] },
   ],
 };

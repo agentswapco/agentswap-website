@@ -80,7 +80,7 @@ function naming(source, store) {
   const pairClass = ({ assets }) => {
     if (assets.every((asset) => stables.has(asset))) return 'Stablecoins only';
     if (assets.length > 2) return 'Three or more tokens';
-    if (isNative(assets[0])) return `${source.native}/${stable}`;
+    if (assets.every((asset) => isNative(asset) || stables.has(asset))) return `${source.native}/${stable}`;
     return isNative(assets[1]) ? `${token}/${source.native}` : `${token}/${stable}`;
   };
   return {
@@ -91,7 +91,7 @@ function naming(source, store) {
     hasToken: ({ assets }) => assets.some((asset) => !dollars.has(asset) && !isNative(asset)),
     /** The token a pool is about. @param {StoredPool} pool @returns {string} */
     subject: (pool) => {
-      const [first] = pool.assets.filter((asset) => !dollars.has(asset) && !isNative(asset));
+      const [first] = pool.assets.filter((asset) => !stables.has(asset) && !isNative(asset));
       return (first && tickers.get(first)) ?? pairClass(pool);
     },
   };
@@ -106,7 +106,7 @@ function v4Chart(vaults, names, source, days) {
   /** @param {(asset: string) => boolean} test */
   const part = (test) => sum(rows.filter(({ asset }) => test(asset)).map(({ values }) => values), days);
   return { title: 'Held by Uniswap V4', mode: 'stack', format: 'usd', series: [
-    { name: source.dollars.length === 1 ? source.dollars[0].ticker : 'Stablecoins', color: 'c1', values: part((asset) => names.stables.has(asset)) },
+    { name: source.dollars.length === 1 ? source.dollars[0].ticker : 'Listed stablecoins', color: 'c1', values: part((asset) => names.stables.has(asset)) },
     { name: `${source.native} and ${source.wrapped.ticker}`, color: 'c2', values: part(names.isNative) },
     { name: source.stockReference ? 'Stock tokens' : 'Other listed tokens', color: 'c3', values: part((asset) => !names.stables.has(asset) && !names.isNative(asset)) },
   ] };

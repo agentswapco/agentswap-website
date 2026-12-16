@@ -4,7 +4,7 @@
 import { valueStore } from './prices.mjs';
 import { readState } from './read.mjs';
 import { blockBefore } from './rpc.mjs';
-import { findPools, NATIVE } from './search.mjs';
+import { findPools, lookupKey, NATIVE } from './search.mjs';
 import { stockTokens } from './stocks.mjs';
 import { extend, record } from './store.mjs';
 
@@ -21,11 +21,14 @@ const DUST = 50;
 /** @param {number} time */
 const isoDay = (time) => new Date(time * 1000).toISOString().slice(0, 10);
 
-/** The contracts named in the settings of a chain. @param {Source} source */
-const settingsOf = ({ tokens, vaults, factories }) => [...tokens, ...vaults, ...factories].map(({ address }) => address);
+/** Everything the settings of a chain look up: tokens, shared contracts, and each factory with each of its tiers.
+ * @param {Source} source */
+const settingsOf = ({ dollars, tokens, vaults, factories }) => [
+  ...[...dollars, ...tokens, ...vaults].map(({ address }) => address), ...factories.flatMap((factory) => factory.params.map((param) => lookupKey(factory, param))),
+];
 
 /** Adds every token and pool that can be found and reads the new ones back: to the previous search, or over the whole
- * history when a contract was added to the settings, because its pools can be older than that.
+ * history when the settings gained what finds them, because such pools can be older than that.
  * @param {Source} source @param {Store} store @param {(line: string) => void} report */
 async function search(source, store, report) {
   const saved = new Set(store.tokens.map(({ address }) => address));
@@ -36,11 +39,11 @@ async function search(source, store, report) {
   const assets = [...quotes, ...tokens];
   const vaults = source.vaults.map(({ exchange, address }) =>
     /** @type {Found} */ ({ address, exchange, kind: 'vault', fee: null, assets: [NATIVE, ...assets.map((asset) => asset.address)] }));
-  const settings = new Set(settingsOf(source).filter((address) => !store.covered.includes(address)));
+  const settings = new Set(settingsOf(source).filter((entry) => !store.covered.includes(entry)));
   /** @type {Set<string>} */
   const whole = new Set();
-  const found = [...vaults.map((vault) => ({ ...vault, factory: vault.address })), ...await findPools(source, tokens)].map(({ factory, ...pool }) => {
-    if ([factory, ...pool.assets].some((address) => settings.has(address))) whole.add(pool.address);
+  const found = [...vaults.map((vault) => ({ ...vault, origin: vault.address })), ...await findPools(source, tokens)].map(({ origin, ...pool }) => {
+    if ([origin, ...pool.assets].some((entry) => settings.has(entry))) whole.add(pool.address);
     return pool;
   });
   const added = extend(store, assets, found);
@@ -67,7 +70,7 @@ export async function addDays(source, store, today, save, report = () => {}) {
   const last = store.days.at(-1);
   const first = last ? Date.parse(last) / 1000 + DAY : today - (HISTORY_DAYS - 1) * DAY;
   const started = Boolean(store.searched);
-  const due = !started || today - Date.parse(store.searched) / 1000 >= SEARCH_EVERY || settingsOf(source).some((address) => !store.covered.includes(address));
+  const due = !started || today - Date.parse(store.searched) / 1000 >= SEARCH_EVERY || settingsOf(source).some((entry) => !store.covered.includes(entry));
   if (!started) await search(source, store, report);
   for (let time = first; time <= today; time += DAY) {
     const block = await blockBefore(source.archive, time, store.blocks.at(-1));

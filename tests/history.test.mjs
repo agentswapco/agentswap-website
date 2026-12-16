@@ -23,10 +23,10 @@ const dayOf = (block) => Math.floor((block * SPACING - START) / DAY);
 const empty = () => ({ chainId: 1, searched: '', covered: [], days: [], blocks: [], tokens: [], pools: [] });
 
 /** A pool with the token and one with ETH from the first day, one that opens on `opens`, and one that holds money on a single day. */
-const chain = (today, { opens = Infinity, briefDay = -9, fail, curve, balances } = {}) => fakeChain({
+const chain = (today, { opens = Infinity, briefDay = -9, fail, curve, numbered, balances } = {}) => fakeChain({
   latest: (START + today * DAY) / SPACING + 50, spacing: SPACING, fail,
   state: (block) => ({
-    curve,
+    curve, numbered,
     pairs: { [`${token}/${usd}`]: pool, [`${weth}/${usd}`]: native, [`${token}/${weth}`]: dayOf(block) >= opens ? late : brief },
     balances: { [`${token}@${pool}`]: 100, [`${usd}@${pool}`]: 500 + dayOf(block), [`${token}@${late}`]: 7, [`${weth}@${late}`]: 9, [`${weth}@${native}`]: 50, [`${usd}@${native}`]: 5000, [`${weth}@${brief}`]: dayOf(block) === briefDay ? 2 : 0, [`native@${vault}`]: 3, [`${usd}@${vault}`]: 4, ...balances },
     supplies: { [token]: 1000, [usd]: 5000 },
@@ -79,11 +79,29 @@ test('pools of a contract added to the settings are read back over the whole his
   mock.mock.mockImplementation(chain(1, { opens: 0, curve: listed, balances }));
   const source = { ...SOURCE, factories: [...SOURCE.factories, { exchange: 'Curve', kind: 'curve', address: registry, params: [0] }] };
   await addDays(source, store, START + DAY, async () => {});
-  assert.deepEqual(store.covered, [token, vault, factory, registry]);
+  assert.deepEqual(store.covered, [usd, token, vault, `${factory}:0`, `${registry}:0`]);
   const added = find(store, curvePool);
   assert.deepEqual([added.kind, added.assets], ['curve', [token, weth]]);
   assert.deepEqual(added.held[1], new Array(91).fill(21), 'wrapped and unwrapped ETH count together on every saved day');
   assert.deepEqual(find(store, late).held[1].slice(88), [null, null, 9], 'a pool of a known contract is read back to the last search only');
+});
+
+test('a new stablecoin and a factory that numbers its pools bring in older pools too', async (context) => {
+  const [coin, oracle, coinPool, numbered, other] = [A('a'), A('b'), A('c'), A('d'), A('e')];
+  const mock = context.mock.method(globalThis, 'fetch', chain(0));
+  const store = empty();
+  await addDays(SOURCE, store, START, async () => {});
+  mock.mock.mockImplementation(chain(1, {
+    numbered: [{ address: other, sides: [token, other] }, { address: numbered, sides: [usd, token] }, { address: coinPool, sides: [token, coin] }],
+    balances: { [`${token}@${numbered}`]: 5, [`${usd}@${numbered}`]: 60, [`${token}@${coinPool}`]: 1, [`${coin}@${coinPool}`]: 70, [`${coin}@${vault}`]: 8 },
+  }));
+  const source = { ...SOURCE, dollars: [...SOURCE.dollars, asset('COIN', coin)], factories: [...SOURCE.factories, { exchange: 'Metric', kind: 'numbered', address: oracle, params: [0] }] };
+  await addDays(source, store, START + DAY, async () => {});
+  assert.deepEqual([find(store, numbered).assets, find(store, numbered).held[1]], [[token, usd], new Array(91).fill(60)], 'the priced token comes first');
+  assert.deepEqual(find(store, coinPool).held[1], new Array(91).fill(70));
+  const shared = find(store, vault);
+  assert.deepEqual(shared.held[shared.assets.indexOf(coin)], new Array(91).fill(8));
+  assert.equal(find(store, other), undefined, 'a pool with an unlisted token is left out');
 });
 
 test('a search that fails leaves the new day saved', async (context) => {

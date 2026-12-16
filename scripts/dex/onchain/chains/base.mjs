@@ -94,5 +94,6 @@ export const base = {
     { exchange: 'SharkSwap V2', kind: 'v2', address: '0x57592d44eb60011500961ef177bff8d8691d5a8b', params: [0], fee: 0.3 },
     { exchange: 'Kinetix V2', kind: 'v2', address: '0x8ad3d3e6b1b7b65138bd508e48330b544539b2c3', params: [0], fee: 0.3 },
     { exchange: 'Scale V2', kind: 'solidly-pair', address: '0xed8db60acc29e14bc867a497d94ca6e3ceb5ec04', params: [0, 1] },
+    { exchange: 'Metric', kind: 'numbered', address: '0x2a53833cc95548cf52c7b159110e22d3a9018f32', params: [0] },
   ],
 };

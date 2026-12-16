@@ -12,16 +12,16 @@ import { list } from './notes.mjs';
 export function copyFor({ stockReference, dollars, wrapped, native }, chain, { tokens, listed, shared }) {
   const coins = dollars.map(({ ticker }) => ticker);
   const subject = stockReference ? 'a stock token' : 'a listed token';
-  const counted = `${native}, ${coins.length > 1 ? 'stablecoins' : coins[0]} and ${stockReference ? 'stock tokens' : 'listed tokens'}`;
+  const counted = `${native}, ${coins.join(', ')} and ${stockReference ? 'stock tokens' : 'the tokens listed on this page'}`;
   return {
     title: stockReference ? `${chain} DEX List, Liquidity and Stock Tokens` : `${chain} DEX List, Liquidity and Token Prices`,
     tokens: stockReference ? `Stock tokens on ${chain} exchanges` : `Tokens on ${chain} exchanges`,
     counted,
     notes: {
       liquidity: `Both sides of every measured pool that pairs ${subject} with ${list([wrapped.ticker, ...coins], 'or')}, or two of those with each other. Other tokens in a pool are not counted. ${list(shared)} ${shared.length > 1 ? 'keep' : 'keeps'} all pools in one contract and ${shared.length > 1 ? 'are' : 'is'} not part of this chart.`,
-      v4: `The ${counted} that Uniswap V4 holds on ${chain}. It keeps all pools in one contract, and other tokens there are not counted.`,
+      v4: `Counts ${counted}. Uniswap V4 keeps all pools in one contract; other tokens held there, including other stablecoins, are left out.`,
       tokens: stockReference ? 'Token supply times pool price, for the stock tokens that had a pool price in the last seven days.' : 'The same pools as in the first chart, grouped by the token traded in them.',
-      stables: dollars.length > 1 ? `Total supply of each token contract on ${chain}, counted at one dollar each.` : `${dollars[0].ticker} is the dollar stablecoin in the pools measured here. Counted at one dollar each.`,
+      stables: dollars.length > 1 ? `Total supply of ${list(coins)} on ${chain}, counted at one dollar each. Other stablecoins are left out.` : `${dollars[0].ticker} is the dollar stablecoin in the pools measured here. Counted at one dollar each.`,
       native: `From the ${wrapped.ticker} pool that holds the most stablecoins.`,
     },
     method: [

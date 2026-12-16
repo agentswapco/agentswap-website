@@ -93,7 +93,7 @@ test('Uniswap V4 is kept apart from pools and added to the exchange list', () =>
   assert.deepEqual(model.charts.liquidity.series.map(({ name, values }) => [name, values[1]]), [['Uniswap V3', 4000], ['Aero CL', 2400]]);
   assert.deepEqual(model.pairs, [{ name: 'ETH/USD', value: 4000 }, { name: 'Token/USD', value: 2400 }]);
   assert.deepEqual(model.fees.map(({ name }) => name), ['0.05%', 'Variable']);
-  const rows = exchangeRows([{ name: 'Curve', design: 'curve' }, { name: 'Aero CL', design: 'concentrated' }], model);
+  const rows = exchangeRows({ chainId: 56, venues: [{ name: 'Curve', design: 'curve' }, { name: 'Aero CL', design: 'concentrated' }] }, model);
   assert.deepEqual(rows.map(({ name, values }) => [name, values?.[1] ?? null]), [['Uniswap V3', 4000], ['Aero CL', 2400], ['Uniswap V4', 48], ['Curve', null]]);
 });
 
@@ -114,7 +114,8 @@ test('a change from less than $1,000 is left out, a price change is not', () => 
 test('a pool of two dollar stablecoins is one whether or not both are used as quotes', () => {
   const source = { ...SOURCE, tokens: [{ ticker: 'AAA', address: AAA, decimals: 18, pegged: true }] };
   const model = buildModel(store(2, [entry('Curve', [AAA, USD], [always(2, 600), always(2, 400)], always(2, null), { kind: 'curve' }), entry('Curve', [AAA, WETH], [always(2, 0), always(2, 100)], always(2, null), { kind: 'curve' })]), source);
-  assert.deepEqual(model.pairs.map(({ name }) => name), ['ETH/USD', 'Stablecoins only', 'Token/ETH']);
+  assert.deepEqual(model.pairs.map(({ name }) => name), ['ETH/USD', 'Stablecoins only']);
+  assert.deepEqual(model.charts.tokens.series.map(({ name }) => name), ['ETH/USD', 'Stablecoins only'], 'both splits use the same classes');
   assert.ok(model.pools.some(({ pair }) => pair === 'AAA/ETH'), 'a Curve pool can hold its ETH unwrapped');
 });
 
