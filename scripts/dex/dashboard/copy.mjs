@@ -1,33 +1,34 @@
 /* Chain-dependent wording of the dashboards.
- * Exports: copyFor and the Copy type. Dependencies: the source settings of the chain. */
+ * Exports: copyFor and the Copy type. Dependencies: notes, model, the source settings of the chain. */
 // @ts-check
+import { COUNTED_POOL } from './model.mjs';
+import { list } from './notes.mjs';
 
 /** @typedef {import('../onchain/sources.mjs').Source} Source */
 /** @typedef {import('./model.mjs').Model} Model */
-/** @typedef {{ title: string, tokens: string, notes: Record<keyof Model['charts'], string>, method: string[] }} Copy */
-
-/** @param {string[]} names */
-const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+/** @typedef {{ title: string, tokens: string, counted: string, notes: Record<keyof Model['charts'], string>, method: string[] }} Copy */
 
 /** @param {Source} source @param {string} chain @param {Model} model @returns {Copy} */
 export function copyFor({ stockReference, dollars, wrapped, native }, chain, { tokens, listed, shared }) {
-  const quotes = list([wrapped.ticker, ...dollars.map(({ ticker }) => ticker)]);
+  const coins = dollars.map(({ ticker }) => ticker);
   const subject = stockReference ? 'a stock token' : 'a listed token';
+  const counted = `${native}, ${coins.length > 1 ? 'stablecoins' : coins[0]} and ${stockReference ? 'stock tokens' : 'listed tokens'}`;
   return {
     title: stockReference ? `${chain} DEX List, Liquidity and Stock Tokens` : `${chain} DEX List, Liquidity and Token Prices`,
     tokens: stockReference ? `Stock tokens on ${chain} exchanges` : `Tokens on ${chain} exchanges`,
+    counted,
     notes: {
-      liquidity: `Both sides of every measured pool that pairs ${subject} with ${quotes}, or two of those with each other. ${list(shared)} ${shared.length > 1 ? 'keep' : 'keeps'} all pools in one contract and ${shared.length > 1 ? 'are' : 'is'} not part of this chart.`,
-      v4: `Uniswap V4 keeps every pool in one contract, so this covers all of its pools. Tokens outside the table below are not counted.`,
-      tokens: stockReference ? 'Token supply times pool price, for the stock tokens that have a pool price.' : 'The same pools as in the first chart, grouped by the token traded in them.',
+      liquidity: `Both sides of every measured pool that pairs ${subject} with ${list([wrapped.ticker, ...coins], 'or')}, or two of those with each other. Other tokens in a pool are not counted. ${list(shared)} ${shared.length > 1 ? 'keep' : 'keeps'} all pools in one contract and ${shared.length > 1 ? 'are' : 'is'} not part of this chart.`,
+      v4: `The ${counted} that Uniswap V4 holds on ${chain}. It keeps all pools in one contract, and other tokens there are not counted.`,
+      tokens: stockReference ? 'Token supply times pool price, for the stock tokens that had a pool price in the last seven days.' : 'The same pools as in the first chart, grouped by the token traded in them.',
       stables: dollars.length > 1 ? `Total supply of each token contract on ${chain}, counted at one dollar each.` : `${dollars[0].ticker} is the dollar stablecoin in the pools measured here. Counted at one dollar each.`,
       native: `From the ${wrapped.ticker} pool that holds the most stablecoins.`,
     },
     method: [
-      `Balances, supplies and pool rates are read from the chain once a day at 00:00 UTC. A token's price comes from the pool with the most ${native} or stablecoins on its other side${stockReference ? ' and can differ from the stock market price' : ''}. Stablecoins count as one dollar.`,
+      `Balances, supplies and pool rates are read from the chain once a day at 00:00 UTC. A token's price comes from the pool with the most ${native} or stablecoins on its other side, among constant-product pools and concentrated pools with liquidity at the current price.${stockReference ? ' It can differ from the stock market price.' : ''} ${list(coins)} ${coins.length > 1 ? 'count' : 'counts'} as one dollar.`,
       stockReference
         ? `A stock token is listed only when its contract is the one Robinhood uses for all of its stock tokens. Copies that reuse a name are left out. ${tokens.length} of ${listed} stock tokens had a pool deep enough to give a price that day.`
-        : `${tokens.length} of ${listed} listed tokens had a pool deep enough to give a price that day. Value on chain is the token's supply on ${chain} times that price.`,
+        : `${tokens.length} of ${listed} listed tokens had a pool deep enough to give a price that day. Pools is the number of measured pools that hold the token and at least $${COUNTED_POOL}.`,
     ],
   };
 }

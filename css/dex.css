@@ -72,6 +72,7 @@
 .headline { margin: 0.125rem 0 0.875rem; }
 .headline strong { margin-right: 0.35rem; color: #f0f0f0; font-size: 1.25rem; font-weight: 600; }
 .dashboard .note { max-width: none; margin: 0.625rem 0 0; color: var(--muted); font-size: 0.75rem; }
+.dashboard .credit { margin: 0; padding: 0.5rem 0.625rem; border: 1px solid var(--border); background: #0d0d0d; color: var(--text); font-size: 0.8125rem; overflow-wrap: anywhere; user-select: all; }
 .dashboard .card ul { margin: 0; padding-left: 1.125rem; }
 .dashboard .card p, .dashboard .card li { max-width: 100ch; }
 .dashboard .card ul + p { margin: 0.625rem 0 0; }

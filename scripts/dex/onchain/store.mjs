@@ -10,8 +10,8 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 /** @typedef {(number | null)[]} Series One entry per day; null means no reading. */
 /** @typedef {Asset & { supply: Series }} StoredToken */
 /** @typedef {Found & { held: Series[], rate: Series }} StoredPool */
-/** `searched` is the day of the last full search for tokens and pools.
- * @typedef {{ chainId: number, searched: string, days: string[], blocks: number[], tokens: StoredToken[], pools: StoredPool[] }} Store */
+/** `searched` is the day of the last full search for tokens and pools, `covered` the listed contracts it used.
+ * @typedef {{ chainId: number, searched: string, covered: string[], days: string[], blocks: number[], tokens: StoredToken[], pools: StoredPool[] }} Store */
 
 /** @param {string} slug */
 const target = (slug) => new URL(`../../../data/dex/${slug}.json`, import.meta.url);
@@ -22,7 +22,7 @@ export async function loadStore(slug, chainId) {
     return JSON.parse(await readFile(target(slug), 'utf8'));
   } catch (error) {
     if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error;
-    return { chainId, searched: '', days: [], blocks: [], tokens: [], pools: [] };
+    return { chainId, searched: '', covered: [], days: [], blocks: [], tokens: [], pools: [] };
   }
 }
 
@@ -38,22 +38,25 @@ export async function saveStore(slug, { tokens, pools, ...days }) {
   await rename(draft, file);
 }
 
-/** Adds tokens, pools and newly listed vault assets, without readings for the days already saved.
- * @param {Store} store @param {Asset[]} tokens @param {Found[]} pools */
+/** Adds tokens, pools and new assets of known pools, without readings for the days already saved.
+ * @param {Store} store @param {Asset[]} tokens @param {Found[]} pools @returns {StoredPool[]} The pools with something left to read */
 export function extend(store, tokens, pools) {
   const blank = () => /** @type {Series} */ (store.days.map(() => null));
   const addresses = new Set(store.tokens.map(({ address }) => address));
   for (const token of tokens) if (!addresses.has(token.address)) store.tokens.push({ ...token, supply: blank() });
   const known = new Map(store.pools.map((pool) => [pool.address, pool]));
-  for (const pool of pools) {
+  return pools.flatMap((pool) => {
     const saved = known.get(pool.address);
-    if (!saved) store.pools.push({ ...pool, held: pool.assets.map(blank), rate: blank() });
-    for (const asset of saved ? pool.assets : []) {
-      if (saved?.assets.includes(asset)) continue;
-      saved?.assets.push(asset);
-      saved?.held.push(blank());
+    if (!saved) {
+      const added = { ...pool, held: pool.assets.map(blank), rate: blank() };
+      store.pools.push(added);
+      return [added];
     }
-  }
+    const assets = pool.assets.filter((asset) => !saved.assets.includes(asset));
+    saved.assets.push(...assets);
+    saved.held.push(...assets.map(blank));
+    return assets.length ? [saved] : [];
+  });
 }
 
 /** Writes one day's readings; a value already saved for that day is kept.

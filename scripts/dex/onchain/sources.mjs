@@ -7,10 +7,11 @@ import { bnbSmartChain } from './chains/bnb-smart-chain.mjs';
 import { ethereum } from './chains/ethereum.mjs';
 import { robinhoodChain } from './chains/robinhood-chain.mjs';
 
-/** @typedef {{ ticker: string, address: string, decimals: number, name?: string }} Asset */
+/** `pegged` marks a listed token that aims to be worth one dollar; its price still comes from its pools.
+ * @typedef {{ ticker: string, address: string, decimals: number, name?: string, pegged?: boolean }} Asset */
 /** How a factory is asked for pools. `params` are fee tiers (v3), tick spacings (slipstream), the stable flag
- * (solidly) or list positions (curve). `fee` is a fixed percentage.
- * @typedef {'v3' | 'slipstream' | 'algebra' | 'v2' | 'solidly' | 'solidly-pair' | 'bins' | 'maverick' | 'curve' | 'curve-registry'} Kind */
+ * (solidly); others take none. A solidly-split exchange has one factory per flag. `fee` is a fixed percentage.
+ * @typedef {'v3' | 'slipstream' | 'algebra' | 'v2' | 'solidly' | 'solidly-pair' | 'solidly-split' | 'bins' | 'maverick' | 'curve'} Kind */
 /** @typedef {{ exchange: string, kind: Kind, address: string, params: number[], fee?: number, variableFee?: boolean }} Factory */
 /** An exchange that keeps the tokens of all its pools in one contract. @typedef {{ exchange: string, address: string }} Vault */
 /** `current` endpoints answer for the latest state, `archive` endpoints also for past blocks. Pools pair a token with the

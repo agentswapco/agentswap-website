@@ -16,7 +16,7 @@ import { loadStore } from './onchain/store.mjs';
 
 const SNAPSHOT = new URL('../../data/dex-snapshot.json', import.meta.url);
 
-/** The chains are added up day by day, so days after the last one they all have are left out.
+/** The page for all chains adds them up day by day, so days after the last one they all have are left out.
  * @param {Store[]} stores @returns {Store[]} */
 function upToSharedDay(stores) {
   const last = stores.map(({ days }) => days[days.length - 1]).sort()[0];
@@ -43,13 +43,14 @@ export async function buildDexPages(destination) {
     if (!row || !source) throw new Error(`No data for ${chain.name}`);
     return { chain, row, source };
   });
-  const stores = upToSharedDay(await Promise.all(listed.map(({ source }) => loadStore(source.slug, source.chainId))));
-  const chains = listed.map((entry, index) => ({ ...entry, model: buildModel(stores[index], entry.source) }));
+  const stores = await Promise.all(listed.map(({ source }) => loadStore(source.slug, source.chainId)));
+  /** @param {Store[]} days */
+  const modelled = (days) => listed.map((entry, index) => ({ ...entry, model: buildModel(days[index], entry.source) }));
   const directory = join(destination, 'dex');
   await mkdir(directory, { recursive: true });
-  for (const { chain, row, source, model } of chains) {
+  for (const { chain, row, source, model } of modelled(stores)) {
     await writeFile(join(directory, `${chain.slug}.html`), dashboardPage(chain, row, date, model, source));
   }
-  await writeFile(join(directory, 'index.html'), hubPage(chains, date));
+  await writeFile(join(directory, 'index.html'), hubPage(modelled(upToSharedDay(stores)), date));
   await writeFile(join(directory, 'snapshot.json'), snapshot);
 }

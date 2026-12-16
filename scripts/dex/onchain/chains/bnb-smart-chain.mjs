@@ -19,8 +19,8 @@ export const bnbSmartChain = {
   tokens: [
     { ticker: 'BTCB', address: '0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c', decimals: 18, name: 'BTCB Token' },
     { ticker: 'Cake', address: '0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82', decimals: 18, name: 'PancakeSwap Token' },
-    { ticker: 'U', address: '0xce24439f2d9c6a2289f741120fe202248b666666', decimals: 18, name: 'United Stables' },
-    { ticker: 'BUSD', address: '0xe9e7cea3dedca5984780bafc599bd69add087d56', decimals: 18, name: 'BUSD Token' },
+    { ticker: 'U', address: '0xce24439f2d9c6a2289f741120fe202248b666666', decimals: 18, name: 'United Stables', pegged: true },
+    { ticker: 'BUSD', address: '0xe9e7cea3dedca5984780bafc599bd69add087d56', decimals: 18, name: 'BUSD Token', pegged: true },
     { ticker: 'ETH', address: '0x2170ed0880ac9a755fd29b2688956bd959f933f8', decimals: 18, name: 'Ethereum Token' },
     { ticker: 'FLOKI', address: '0xfb5b838b6cfeedc2873ab27866079ac55363d37e', decimals: 9, name: 'FLOKI' },
     { ticker: 'slisBNB', address: '0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b', decimals: 18, name: 'Staked Lista BNB' },

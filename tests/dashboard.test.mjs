@@ -6,6 +6,7 @@ import { test } from 'node:test';
 
 import { scale, sparkline } from '../js/dex/chart.js';
 import { axisValue, change, compact, percent, price } from '../js/dex/format.js';
+import { delta } from '../scripts/dex/dashboard/cards.mjs';
 import { exchangeRows } from '../scripts/dex/dashboard/exchanges.mjs';
 import { buildModel } from '../scripts/dex/dashboard/model.mjs';
 import { poolTable } from '../scripts/dex/dashboard/rows.mjs';
@@ -101,6 +102,41 @@ test('a listed pool shows its share of all liquidity, including pools left out o
   const html = poolTable([row(75), row(25)], 1);
   assert.equal(html.match(/<tr>/g)?.length, 2);
   assert.match(html, />75\.0%</);
+});
+
+test('a change from less than $1,000 is left out, a price change is not', () => {
+  const pool = (before) => ({ pair: 'AAA/USD', exchange: 'Aero CL', fee: '0.05%', value: [before, ...always(30, 50_000)] });
+  assert.doesNotMatch(poolTable([pool(0.09)], 1), /class="up"/);
+  assert.match(poolTable([pool(25_000)], 1), /class="up">\+100\.0%</);
+  assert.match(delta([0.5, 1], 1), /\+100\.0%/);
+});
+
+test('a pool of two dollar stablecoins is one whether or not both are used as quotes', () => {
+  const source = { ...SOURCE, tokens: [{ ticker: 'AAA', address: AAA, decimals: 18, pegged: true }] };
+  const model = buildModel(store(2, [entry('Curve', [AAA, USD], [always(2, 600), always(2, 400)], always(2, null), { kind: 'curve' }), entry('Curve', [AAA, WETH], [always(2, 0), always(2, 100)], always(2, null), { kind: 'curve' })]), source);
+  assert.deepEqual(model.pairs.map(({ name }) => name), ['ETH/USD', 'Stablecoins only', 'Token/ETH']);
+  assert.ok(model.pools.some(({ pair }) => pair === 'AAA/ETH'), 'a Curve pool can hold its ETH unwrapped');
+});
+
+test('a gap on the first day shown is filled from the day before', () => {
+  const eth = entry('Uniswap V3', [WETH, USD], [always(91, 1000), always(91, 2000)], always(91, 2).map((rate, day) => (day === 1 ? null : rate)));
+  const saved = { ...store(91, []), pools: [eth] };
+  assert.equal(buildModel(saved, SOURCE).charts.native.series[0].values[0], 2);
+});
+
+test('every data page names the source to credit', () => {
+  const dex = new URL('../dist/dex/', import.meta.url);
+  const pages = readdirSync(dex).filter((name) => name.endsWith('.html'));
+  assert.equal(pages.length, 6);
+  for (const name of pages) {
+    const html = readFileSync(new URL(name, dex), 'utf8');
+    assert.match(html, /<a href="#reuse">/, name);
+    assert.match(html, /must name AgentSwap as the source and link to this page/, name);
+    const [, data] = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s) ?? [];
+    const { creditText, license, url } = JSON.parse(data);
+    assert.ok(html.includes(creditText) && creditText.endsWith(url) && license === `${url}#reuse`, name);
+  }
+  assert.match(JSON.parse(readFileSync(new URL('snapshot.json', dex), 'utf8')).terms, /AgentSwap/);
 });
 
 test('pages use fingerprinted scripts and styles', () => {

@@ -17,24 +17,26 @@ function callsIn(data) {
   });
 }
 
-/** One 32-byte answer per call; undefined stands for a call that failed. */
+/** One answer per call, a word or a list of words; undefined stands for a call that failed. */
 function answersOf(values) {
   let heads = '';
   let tails = '';
   for (const value of values) {
     heads += hex(values.length * 32 + tails.length / 2);
-    tails += hex(value === undefined ? 0 : 1) + hex(64) + (value === undefined ? hex(0) : hex(32) + hex(value));
+    const words = value === undefined ? [] : [value].flat();
+    tails += hex(value === undefined ? 0 : 1) + hex(64) + hex(words.length * 32) + words.map(hex).join('');
   }
   return `0x${hex(32)}${hex(values.length)}${heads}${tails}`;
 }
 
-/** `state(block)` returns { pairs: { 'token/quote': pool }, balances: { 'token@holder': amount }, supplies: { token: amount } };
+/** `state(block)` returns { pairs: { 'token/quote': pool }, curve: { 'token/quote': pool }, balances: { 'token@holder': amount }, supplies: { token: amount } };
  * blocks are `spacing` seconds apart. `fail(method, block)` can throw. */
 export function fakeChain({ latest, spacing, state, fail = () => {} }) {
   const answer = (block, { to, data }) => {
-    const { pairs = {}, balances = {}, supplies = {} } = state(block);
+    const { pairs = {}, curve = {}, balances = {}, supplies = {} } = state(block);
     const argument = (index) => `0x${data.slice(10 + index * 64 + 24, 10 + index * 64 + 64)}`;
     if (data.startsWith('0xe6a43905')) return pairs[`${argument(0)}/${argument(1)}`] ?? 0;
+    if (data.startsWith('0xa064072b')) return [32, 1, curve[`${argument(0)}/${argument(1)}`] ?? 0];
     if (data.startsWith('0x70a08231')) return balances[`${to}@${argument(0)}`];
     if (data.startsWith('0x18160ddd')) return supplies[to];
     if (data.startsWith('0x4d2301cc') && to === MULTICALL3) return balances[`native@${argument(0)}`] ?? 0;

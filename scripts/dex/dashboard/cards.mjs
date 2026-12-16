@@ -10,10 +10,11 @@ import { escapeHtml } from '../../page-shell.mjs';
 
 const MONTH = 30;
 
-/** Change over a number of days as markup; a dash stands for a missing reading.
- * @param {number[]} values @param {number} days */
-export function delta(values, days) {
-  const result = change(values[values.length - 1 - days], values[values.length - 1]);
+/** Change over a number of days as markup; a dash stands for a missing reading or one below `floor`.
+ * @param {number[]} values @param {number} days @param {number} [floor] */
+export function delta(values, days, floor = 0) {
+  const before = values[values.length - 1 - days];
+  const result = before >= floor ? change(before, values[values.length - 1]) : null;
   return result ? `<span class="${result.direction}">${result.text}</span>` : '<span class="flat">–</span>';
 }
 

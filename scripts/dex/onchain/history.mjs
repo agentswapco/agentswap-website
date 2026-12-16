@@ -21,7 +21,11 @@ const DUST = 50;
 /** @param {number} time */
 const isoDay = (time) => new Date(time * 1000).toISOString().slice(0, 10);
 
-/** Adds every token and pool that can be found, and reads the new ones back for the days since the previous search.
+/** The contracts named in the settings of a chain. @param {Source} source */
+const settingsOf = ({ tokens, vaults, factories }) => [...tokens, ...vaults, ...factories].map(({ address }) => address);
+
+/** Adds every token and pool that can be found and reads the new ones back: to the previous search, or over the whole
+ * history when a contract was added to the settings, because its pools can be older than that.
  * @param {Source} source @param {Store} store @param {(line: string) => void} report */
 async function search(source, store, report) {
   const saved = new Set(store.tokens.map(({ address }) => address));
@@ -32,14 +36,21 @@ async function search(source, store, report) {
   const assets = [...quotes, ...tokens];
   const vaults = source.vaults.map(({ exchange, address }) =>
     /** @type {Found} */ ({ address, exchange, kind: 'vault', fee: null, assets: [NATIVE, ...assets.map((asset) => asset.address)] }));
-  const before = store.pools.length;
-  extend(store, assets, [...vaults, ...await findPools(source, tokens)]);
-  const added = store.pools.filter(({ kind }, index) => index >= before || kind === 'vault');
-  const since = store.days.findIndex((day) => day > store.searched);
-  report(`${added.length} pools to check, ${since < 0 ? 0 : store.days.length - since} saved days to read back`);
-  for (let day = since; day >= 0 && day < store.days.length; day += 1) {
-    if ((day - since) % 10 === 9) report(`read back to ${store.days[day]}`);
-    record({ tokens: store.tokens, pools: added }, day, await readState(source.archive, store.tokens, added, store.blocks[day]));
+  const settings = new Set(settingsOf(source).filter((address) => !store.covered.includes(address)));
+  /** @type {Set<string>} */
+  const whole = new Set();
+  const found = [...vaults.map((vault) => ({ ...vault, factory: vault.address })), ...await findPools(source, tokens)].map(({ factory, ...pool }) => {
+    if ([factory, ...pool.assets].some((address) => settings.has(address))) whole.add(pool.address);
+    return pool;
+  });
+  const added = extend(store, assets, found);
+  const older = added.filter(({ address }) => whole.has(address));
+  const since = store.days.filter((day) => day <= store.searched).length;
+  report(`${added.length} pools to check, ${older.length} of them for all ${store.days.length} saved days, the others for ${store.days.length - since}`);
+  for (let day = older.length ? 0 : since; day < store.days.length; day += 1) {
+    const pools = day < since ? older : added;
+    if (day % 10 === 9) report(`read back to ${store.days[day]}`);
+    record({ tokens: store.tokens, pools }, day, await readState(source, store.tokens, pools, store.blocks[day]));
   }
 }
 
@@ -49,25 +60,27 @@ function dropDust(source, store) {
   store.pools = store.pools.filter(({ kind, address }) => kind === 'vault' || worth.has(address));
 }
 
-/** `save` runs after every day, so an interrupted run continues where it stopped. The search counts as done only once the
- * last day is read; until then the next run searches again.
+/** `save` runs after every day, so an interrupted run continues where it stopped. A chain without a finished search starts
+ * with one; later the days come first, so a search that fails leaves them saved and runs again next time.
  * @param {Source} source @param {Store} store @param {number} today @param {(day: string) => Promise<void>} save @param {(line: string) => void} [report] */
 export async function addDays(source, store, today, save, report = () => {}) {
   const last = store.days.at(-1);
   const first = last ? Date.parse(last) / 1000 + DAY : today - (HISTORY_DAYS - 1) * DAY;
-  const due = !store.searched || today - Date.parse(store.searched) / 1000 >= SEARCH_EVERY;
-  if (due) await search(source, store, report);
+  const started = Boolean(store.searched);
+  const due = !started || today - Date.parse(store.searched) / 1000 >= SEARCH_EVERY || settingsOf(source).some((address) => !store.covered.includes(address));
+  if (!started) await search(source, store, report);
   for (let time = first; time <= today; time += DAY) {
     const block = await blockBefore(source.archive, time, store.blocks.at(-1));
-    const state = await readState(source.archive, store.tokens, store.pools, block);
+    const state = await readState(source, store.tokens, store.pools, block);
     store.days.push(isoDay(time));
     store.blocks.push(block);
     record(store, store.days.length - 1, state);
-    if (time < today) await save(isoDay(time));
+    await save(isoDay(time));
   }
-  if (due) {
-    dropDust(source, store);
-    store.searched = isoDay(today);
-  }
-  if (due || first <= today) await save(isoDay(today));
+  if (!due) return;
+  if (started) await search(source, store, report);
+  dropDust(source, store);
+  store.searched = isoDay(today);
+  store.covered = settingsOf(source);
+  await save(isoDay(today));
 }

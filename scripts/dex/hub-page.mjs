@@ -6,8 +6,9 @@ import { compact, percent, price, usd } from '../../js/dex/format.js';
 import { escapeHtml, renderPage } from '../page-shell.mjs';
 import { chartCard, delta, thin, tiles, totals } from './dashboard/cards.mjs';
 import { exchangeRows } from './dashboard/exchanges.mjs';
+import { catalogNote, exchangeNote, poolNote, reuseCard, reuseLine } from './dashboard/notes.mjs';
 import { chainTabs, chartData, dataset, ranges } from './dashboard/page.mjs';
-import { dataTable, latest, ratio } from './dashboard/rows.mjs';
+import { dataTable, latest, moves, ratio } from './dashboard/rows.mjs';
 import { count, longDate } from './tables.mjs';
 import { DESIGNS } from './venues.mjs';
 
@@ -16,12 +17,13 @@ import { DESIGNS } from './venues.mjs';
 /** @typedef {{ chain: import('./chains.mjs').Chain, row: Row, model: Model }} ChainData */
 /** @typedef {import('../../js/dex/chart.js').Chart} Chart */
 
+const HEADING = 'DEX List by Chain';
 const POOLS_LISTED = 40;
 /** Ethereum for ETH and BNB Smart Chain for BNB. */
 const PRICE_CHAINS = new Set([1, 56]);
 const NOTES = {
   liquidity: 'Both sides of every measured pool, outside the exchanges that keep all pools in one contract. Each chain page names the tokens and exchanges covered.',
-  v4: 'ETH or BNB, stablecoins and listed tokens held by the Uniswap V4 contract on each chain.',
+  v4: 'ETH or BNB, stablecoins and listed tokens held by the Uniswap V4 contract on each chain. Other tokens are not counted.',
   stables: 'Supply of the dollar stablecoins that the measured pools trade against, counted at one dollar each.',
 };
 
@@ -39,7 +41,7 @@ const DESIGN_NOTES = `<section class="card" aria-labelledby="types"><h2 id="type
 const methodNotes = (catalogDate) => `<section class="card" aria-labelledby="method"><h2 id="method">About this data</h2>
           <ul>
             <li>Balances, supplies and pool rates are read from each chain once a day at 00:00 UTC. Pool liquidity covers pools that pair a listed token with the chain's own coin or a dollar stablecoin, not every pool on the chain.</li>
-            <li>Exchange names and the number of tracked pools come from the Smart Router catalog of ${longDate(catalogDate)}. A tracked pool can be empty. Trading volume is not shown.</li>
+            <li>${catalogNote(catalogDate)}</li>
             <li>A listing is not an endorsement.</li>
           </ul>
           <p>Download the catalog counts as <a href="/dex/snapshot.json">JSON</a>, or read the live catalog from <a href="https://docs.agentswap.co/services/smart-router/">the Smart Router API</a>.</p>
@@ -56,11 +58,12 @@ function chainTable(chains) {
     { text: 'Largest exchange', left: true }, { text: 'Exchanges' }, { text: 'Tracked pools' }, { text: 'Block time' }, { text: '90-day liquidity', plain: true }];
   const rows = chains.map(({ chain, row, model }) => {
     const [liquidity, v4, stables] = [model.charts.liquidity, model.charts.v4, model.charts.stables].map(totals);
-    const [first] = model.charts.liquidity.series;
+    const measured = [...model.exchanges].map(([name, values]) => ({ name, value: latest(values) })).sort((a, b) => b.value - a.value);
+    const share = measured[0].value / measured.reduce((total, { value }) => total + value, 0);
     const figure = (/** @type {number[]} */ values) => [{ html: usd(latest(values)), sort: latest(values) }, { html: delta(values, 30), sort: ratio(values, 30) }];
     return [
       { html: `<a href="/dex/${chain.slug}"><b>${chain.name}</b></a>` }, ...figure(liquidity), ...figure(v4), ...figure(stables),
-      { html: `${escapeHtml(first.name)}, ${percent(latest(first.values) / latest(liquidity))}` },
+      { html: `${escapeHtml(measured[0].name)}, ${percent(share)}` },
       { html: String(exchangeRows(row.venues, model).length), sort: exchangeRows(row.venues, model).length },
       { html: count(row.pools.total), sort: row.pools.total }, { html: `${model.blockSeconds.toFixed(2)} s`, sort: model.blockSeconds }, { html: sparkline(thin(liquidity)) },
     ];
@@ -88,7 +91,7 @@ function exchangeTable(exchanges) {
   const head = [{ text: 'Exchange' }, { text: 'Pool design', left: true }, { text: 'Chains', left: true }, { text: 'Liquidity' }, { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
   const rows = exchanges.map(([name, { design, chains, values }]) => [
     { html: `<b>${escapeHtml(name)}</b>` }, { html: DESIGNS[design] }, { html: chains.length > 2 ? `${chains.length} chains` : chains.join(', ') },
-    ...(values ? [{ html: usd(latest(values)), sort: latest(values) }, { html: delta(values, 7), sort: ratio(values, 7) }, { html: delta(values, 30), sort: ratio(values, 30) }, { html: sparkline(thin(values)) }]
+    ...(values ? [{ html: usd(latest(values)), sort: latest(values) }, ...moves(values), { html: sparkline(thin(values)) }]
       : [{ html: '–', sort: -1 }, { html: '–', sort: -1 }, { html: '–', sort: -1 }, { html: '' }]),
   ]);
   return dataTable('exchange-list', head, rows, 'exchanges');
@@ -100,7 +103,7 @@ function poolTable(chains) {
   const rows = chains.flatMap(({ chain, model }) => model.pools.map((pool) => ({ ...pool, chain: chain.name })))
     .sort((a, b) => latest(b.value) - latest(a.value)).slice(0, POOLS_LISTED).map(({ pair, chain, exchange, fee, value }) => [
       { html: `<b>${escapeHtml(pair)}</b>` }, { html: chain }, { html: escapeHtml(exchange) }, { html: fee, sort: Number.parseFloat(fee) || 0 },
-      { html: usd(latest(value)), sort: latest(value) }, { html: delta(value, 7), sort: ratio(value, 7) }, { html: delta(value, 30), sort: ratio(value, 30) }, { html: sparkline(thin(value)) },
+      { html: usd(latest(value)), sort: latest(value) }, ...moves(value), { html: sparkline(thin(value)) },
     ]);
   return dataTable('pools', head, rows, 'pools');
 }
@@ -120,16 +123,18 @@ export function hubPage(chains, catalogDate) {
     const { values } = model.charts.native.series[0];
     return { label: `${chain.gas} price`, value: price(latest(values)), values };
   });
+  const shared = [...new Set(chains.flatMap(({ model }) => model.shared))];
   const tracked = chains.reduce((total, { row }) => total + row.pools.total, 0);
-  const description = `${exchanges.length} decentralized exchanges on Robinhood Chain, Base, Ethereum, BNB Smart Chain and Arbitrum: ${usd(latest(totals(charts.liquidity)))} of measured pool liquidity, ${usd(latest(totals(charts.v4)))} in Uniswap V4, and the largest pools.`;
+  const description = `${exchanges.length} decentralized exchanges on Robinhood Chain, Base, Ethereum, BNB Smart Chain and Arbitrum: ${usd(latest(totals(charts.liquidity)))} of measured pool liquidity, ${usd(latest(totals(charts.v4)))} measured in Uniswap V4, and the largest measured pools.`;
   const card = (/** @type {keyof typeof charts} */ id) => chartCard(id, days, charts[id], NOTES[id]);
   const body = `        ${chainTabs()}
         <p class="lead">Which decentralized exchanges run on each chain, how their pools work, and how much liquidity they hold.</p>
-        <p class="asof">On-chain data from ${longDate(date)}, 00:00 UTC. Changes next to the figures cover 30 days. ${compact(tracked)} pools tracked.</p>
+        <p class="asof">On-chain data from ${longDate(date)}, 00:00 UTC. Changes next to the figures cover 30 days. ${compact(tracked)} pools tracked. ${reuseLine}</p>
         ${tiles([{ ...sumOf(charts.liquidity), label: 'Pool liquidity' }, sumOf(charts.v4), sumOf(charts.stables), ...coins])}
         <section class="wide" aria-labelledby="compare">
           <div class="section-head"><h2 id="compare">Chains compared</h2></div>
           ${chainTable(chains)}
+          <p class="note">The largest exchange is the one with the most measured liquidity, counting Uniswap V4 and other exchanges that keep all pools in one contract. Its share is of everything measured on the chain.</p>
         </section>
         <div class="section-head"><h2 id="trends">Liquidity and supply</h2>${ranges()}</div>
         <div class="cards three">
@@ -140,22 +145,27 @@ export function hubPage(chains, catalogDate) {
         <section class="wide" aria-labelledby="exchanges">
           <div class="section-head"><h2 id="exchanges">Exchanges</h2></div>
           ${exchangeTable(exchanges)}
+          ${exchangeNote(shared, 'ETH or BNB, stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin")}
         </section>
         <section class="wide" aria-labelledby="largest-pools">
-          <div class="section-head"><h2 id="largest-pools">Largest pools on all chains</h2></div>
+          <div class="section-head"><h2 id="largest-pools">Largest measured pools on all chains</h2></div>
           ${poolTable(chains)}
+          ${poolNote(shared)}
         </section>
         <div class="cards">
         ${DESIGN_NOTES}
+        <div class="stack">
         ${methodNotes(catalogDate)}
+        ${reuseCard('/dex/', HEADING, date)}
+        </div>
         </div>
         ${chartData(days, charts)}`;
   return renderPage({
-    path: '/dex/', crumb: 'dex', heading: 'DEX List by Chain', body, description,
+    path: '/dex/', crumb: 'dex', heading: HEADING, body, description,
     title: 'DEX List by Chain: Exchanges, Liquidity and Pools | AgentSwap',
     summary: 'Generated by scripts/dex/hub-page.mjs from data/dex and data/dex-snapshot.json: exchanges, liquidity and pools on every chain.',
     layout: 'dashboard', styles: ['/css/dex.css'], scripts: ['/js/dex/page.js'],
-    jsonLd: { ...dataset('https://agentswap.co/dex/', 'DEX exchanges, liquidity and pool counts by chain', description, date),
+    jsonLd: { ...dataset('/dex/', HEADING, 'DEX exchanges, liquidity and pool counts by chain', description, date),
       distribution: { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentswap.co/dex/snapshot.json' } },
   });
 }

@@ -1,5 +1,5 @@
 /* Dashboard page for one chain: facts, stat tiles, charts, token and pool tables, exchange list and notes.
- * Exports: dashboardPage, chainTabs, ranges, chartData, dataset. Dependencies: cards, rows, exchanges, copy, page-shell, chains, tables. */
+ * Exports: dashboardPage, chainTabs, ranges, chartData, dataset. Dependencies: cards, rows, exchanges, copy, notes, page-shell, chains, tables. */
 // @ts-check
 import { compact, FORMATS, usd } from '../../../js/dex/format.js';
 import { renderPage } from '../../page-shell.mjs';
@@ -8,6 +8,7 @@ import { designTable, longDate } from '../tables.mjs';
 import { chartCard, shareCard, tiles, totals } from './cards.mjs';
 import { copyFor } from './copy.mjs';
 import { exchangeRows } from './exchanges.mjs';
+import { catalogNote, credit, exchangeNote, poolNote, reuseCard, reuseLine } from './notes.mjs';
 import { exchangeTable, latest, poolTable, tokenTable } from './rows.mjs';
 
 /** @typedef {import('../chains.mjs').Chain} Chain */
@@ -71,10 +72,10 @@ function chartGrid({ days, charts, pairs, fees }, notes) {
           </div>`;
 }
 
-/** @param {Chain} chain @param {Row} row @param {Model} model @param {ExchangeRow[]} exchanges @param {string} method */
-function reference(chain, row, model, exchanges, method) {
+/** @param {Chain} chain @param {Row} row @param {ExchangeRow[]} exchanges @param {string} note Below the exchange table @param {string} method */
+function reference(chain, row, exchanges, note, method) {
   return `<div class="cards">
-          <section class="card" aria-labelledby="exchanges"><h2 id="exchanges">Exchanges on ${chain.name}</h2>${exchangeTable(exchanges, model.shared)}</section>
+          <section class="card" aria-labelledby="exchanges"><h2 id="exchanges">Exchanges on ${chain.name}</h2>${exchangeTable(exchanges)}${note}</section>
           <div class="stack">
           <section class="card" aria-labelledby="designs"><h2 id="designs">Tracked pools by design</h2>${designTable(row)}</section>
           <section class="card" aria-labelledby="before"><h2 id="before">Before you trade</h2>
@@ -90,7 +91,7 @@ function reference(chain, row, model, exchanges, method) {
 function methodCard(method, catalogDate, stocks) {
   const items = [
     ...method,
-    `Exchange names and the number of tracked pools come from the Smart Router catalog of ${longDate(catalogDate)}. A tracked pool can be empty. Trading volume is not shown.`,
+    catalogNote(catalogDate),
     `A listing is not an endorsement.${stocks ? " Stock tokens may not be available where you live, so check the issuer's terms." : ''}`,
   ];
   return `<section class="card" aria-labelledby="reading"><h2 id="reading">How to read these numbers</h2>
@@ -100,9 +101,10 @@ function methodCard(method, catalogDate, stocks) {
           </section>`;
 }
 
-/** @param {string} url @param {string} name @param {string} description @param {string} date */
-export const dataset = (url, name, description, date) => ({
-  '@context': 'https://schema.org', '@type': 'Dataset', name, description, url, dateModified: date, isAccessibleForFree: true,
+/** @param {string} path @param {string} heading @param {string} name @param {string} description @param {string} date */
+export const dataset = (path, heading, name, description, date) => ({
+  '@context': 'https://schema.org', '@type': 'Dataset', name, description, url: `https://agentswap.co${path}`, dateModified: date, isAccessibleForFree: true,
+  license: `https://agentswap.co${path}#reuse`, creditText: credit(path, heading, date),
   creator: { '@type': 'Organization', name: 'AgentSwap', url: 'https://agentswap.co/' },
 });
 
@@ -114,28 +116,31 @@ export function dashboardPage(chain, row, catalogDate, model, source) {
   const stocks = Boolean(source.stockReference);
   const date = days[days.length - 1];
   const path = `/dex/${chain.slug}`;
-  const description = `${exchanges.length} decentralized exchanges on ${chain.name}: ${usd(latest(totals(charts.liquidity)))} of measured pool liquidity by exchange, ${usd(latest(totals(charts.v4)))} held by Uniswap V4, prices for ${tokens.length} ${stocks ? 'stock ' : ''}tokens and the largest pools.`;
+  const heading = `${chain.name} DEX List and Data`;
+  const description = `${exchanges.length} decentralized exchanges on ${chain.name}: ${usd(latest(totals(charts.liquidity)))} of measured pool liquidity by exchange, ${usd(latest(totals(charts.v4)))} measured in Uniswap V4, prices for ${tokens.length} ${stocks ? 'stock ' : ''}tokens and the largest measured pools.`;
   const body = `        ${chainTabs(chain)}
         <p class="lead">${chain.intro}</p>
-        <p class="asof">On-chain data from ${longDate(date)}, 00:00 UTC. Changes next to the figures cover 30 days.</p>
+        <p class="asof">On-chain data from ${longDate(date)}, 00:00 UTC. Changes next to the figures cover 30 days. ${reuseLine}</p>
         ${facts(chain, row, model, exchanges.length)}
         ${statTiles(model)}
         ${chartGrid(model, copy.notes)}
         <section class="wide" aria-labelledby="listed-tokens">
           <div class="section-head"><h2 id="listed-tokens">${copy.tokens}</h2></div>
-          ${tokenTable(tokens)}
+          ${tokenTable(tokens, stocks)}
         </section>
         <section class="wide" aria-labelledby="largest-pools">
-          <div class="section-head"><h2 id="largest-pools">Largest pools</h2></div>
+          <div class="section-head"><h2 id="largest-pools">Largest measured pools</h2></div>
           ${poolTable(pools, POOLS_LISTED)}
+          ${poolNote(model.shared)}
         </section>
-        ${reference(chain, row, model, exchanges, methodCard(copy.method, catalogDate, stocks))}
+        ${reference(chain, row, exchanges, exchangeNote(model.shared, copy.counted, 'the pools in the first chart'), `${methodCard(copy.method, catalogDate, stocks)}
+          ${reuseCard(path, heading, date)}`)}
         ${chartData(days, charts)}`;
   return renderPage({
-    path, crumb: `<a href="/dex/">dex</a>/${chain.slug}`, heading: `${chain.name} DEX List and Data`, body, description,
+    path, crumb: `<a href="/dex/">dex</a>/${chain.slug}`, heading, body, description,
     title: `${copy.title} | AgentSwap`,
     summary: `Generated by scripts/dex/dashboard/page.mjs from data/dex: ${chain.name} liquidity, tokens, pools and exchanges.`,
     layout: 'dashboard', styles: ['/css/dex.css'], scripts: ['/js/dex/page.js'],
-    jsonLd: dataset(`https://agentswap.co${path}`, `${chain.name} DEX liquidity and ${stocks ? 'stock token' : 'token'} prices`, description, date),
+    jsonLd: dataset(path, heading, `${chain.name} DEX liquidity and ${stocks ? 'stock token' : 'token'} prices`, description, date),
   });
 }

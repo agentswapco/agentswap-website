@@ -26,7 +26,7 @@ export const robinhoodChain = {
     { exchange: 'up V3', kind: 'slipstream', address: '0x1ac9db4a2608ba45d6127b1737949b51bb54b7f3', params: [1, 10, 50, 60, 100, 200, 2000] },
     { exchange: 'PancakeSwap V3', kind: 'v3', address: '0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865', params: [100, 500, 2500, 10000] },
     { exchange: 'PancakeSwap V2', kind: 'v2', address: '0x02a84c1b3bbd7401a5f7fa98a384ebc70bb5749e', params: [0], fee: 0.25 },
-    { exchange: 'GIGA V3', kind: 'v3', address: '0xe51960f1b45f1c9fb6d166e6a884f866fc70433b', params: [500, 3000, 10000] },
+    { exchange: 'SushiSwap V3', kind: 'v3', address: '0xe51960f1b45f1c9fb6d166e6a884f866fc70433b', params: [500, 3000, 10000] },
     { exchange: 'up V2', kind: 'solidly', address: '0xfa5429aeba338bea2bfcc1b9a889862ee395bc28', params: [0, 1] },
     { exchange: 'Giga DEX CL', kind: 'v3', address: '0xece6ecd61177336ea6fb9b17937ac439d85ee20b', params: [50, 100, 200, 500, 1000, 2000, 3000, 10000, 20000, 30000, 50000] },
     { exchange: 'CurrentX', kind: 'slipstream', address: '0xf4e9c6533285377e45125baf1e38170d4a4bf6f7', params: [1, 50, 100, 200, 2000] },

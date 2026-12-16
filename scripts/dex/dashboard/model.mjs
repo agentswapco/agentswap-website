@@ -9,8 +9,8 @@ import { carry, latest, sum, valueStore } from '../onchain/prices.mjs';
 /** @typedef {import('../onchain/store.mjs').StoredPool} StoredPool */
 /** @typedef {import('../onchain/prices.mjs').Valued} Valued */
 /** @typedef {Valued['pools'][number]} ValuedPool */
-/** `v4` is the part of the token held by Uniswap V4; `main` is the largest pool outside shared contracts.
- * @typedef {{ ticker: string, name: string, price: number[], supplyValue: number, liquidity: number, v4: number, main: StoredPool | undefined, mainQuote: string }} TokenRow */
+/** `v4` is the part of the token held by Uniswap V4; `pools` and `main`, the largest one, leave out shared contracts.
+ * @typedef {{ ticker: string, name: string, price: number[], supplyValue: number, liquidity: number, pools: number, v4: number, main: StoredPool | undefined, mainQuote: string }} TokenRow */
 /** @typedef {{ pair: string, exchange: string, fee: string, value: number[] }} PoolRow */
 /** @typedef {{ name: string, value: number }} Part */
 /** `highlight` is the figure that sets the chain's tokens apart from its ETH and stablecoin pools.
@@ -22,6 +22,8 @@ const SLOTS = ['c1', 'c2', 'c3', 'c4', 'c5'];
 const OTHER = 'c0';
 /** The store keeps every day; a page shows the most recent ones. */
 const WINDOW = 90;
+/** A pool holding less than this many dollars is not counted as one of a token's pools. */
+export const COUNTED_POOL = 50;
 
 /** @template T @param {T[]} items @param {(item: T) => string} key @returns {Map<string, T[]>} */
 function groupBy(items, key) {
@@ -34,14 +36,18 @@ function groupBy(items, key) {
   return groups;
 }
 
-/** @param {Store} store @returns {Store} */
-function recent(store) {
+/** The days shown, valued over the whole history so that a gap on the first day is filled from the day before.
+ * @param {Store} store @param {Source} source @returns {{ store: Store, valued: Valued }} */
+function recent(store, source) {
   /** @template T @param {T[]} series */
   const cut = (series) => series.slice(-WINDOW);
+  const { native, price, pools } = valueStore(store, source);
   return {
-    ...store, days: cut(store.days), blocks: cut(store.blocks),
-    tokens: store.tokens.map((token) => ({ ...token, supply: cut(token.supply) })),
-    pools: store.pools.map((pool) => ({ ...pool, held: pool.held.map(cut), rate: cut(pool.rate) })),
+    store: { ...store, days: cut(store.days), blocks: cut(store.blocks), tokens: store.tokens.map((token) => ({ ...token, supply: cut(carry(token.supply)) })) },
+    valued: {
+      native: cut(native), price: new Map([...price].map(([address, series]) => [address, cut(series)])),
+      pools: pools.map(({ pool, values, total }) => ({ pool, values: values.map(cut), total: cut(total) })),
+    },
   };
 }
 
@@ -65,21 +71,22 @@ const parts = (groups) => [...groups].map(([name, values]) => ({ name, value: la
 function naming(source, store) {
   const tickers = new Map([['native', source.native], ...store.tokens.map(({ address, ticker }) => /** @type {[string, string]} */ ([address, ticker]))]);
   const dollars = new Set(source.dollars.map(({ address }) => address));
+  const stables = new Set([...dollars, ...source.tokens.filter(({ pegged }) => pegged).map(({ address }) => address)]);
   const token = source.stockReference ? 'Stock token' : 'Token';
   const stable = source.dollars.length === 1 ? source.dollars[0].ticker : 'stablecoin';
   /** @param {string} asset */
   const isNative = (asset) => asset === 'native' || asset === source.wrapped.address;
   /** @param {StoredPool} pool @returns {string} */
   const pairClass = ({ assets }) => {
-    if (assets.every((asset) => dollars.has(asset))) return 'Stablecoins only';
+    if (assets.every((asset) => stables.has(asset))) return 'Stablecoins only';
     if (assets.length > 2) return 'Three or more tokens';
     if (isNative(assets[0])) return `${source.native}/${stable}`;
     return isNative(assets[1]) ? `${token}/${source.native}` : `${token}/${stable}`;
   };
   return {
-    tickers, dollars, isNative, pairClass,
-    /** @param {StoredPool} pool */
-    pair: ({ assets }) => assets.map((asset) => tickers.get(asset)).join('/'),
+    tickers, stables, isNative, pairClass,
+    /** A Curve pool can hold its ETH unwrapped. @param {StoredPool} pool */
+    pair: ({ kind, assets }) => assets.map((asset) => (kind === 'curve' && isNative(asset) ? source.native : tickers.get(asset))).join('/'),
     /** @param {StoredPool} pool */
     hasToken: ({ assets }) => assets.some((asset) => !dollars.has(asset) && !isNative(asset)),
     /** The token a pool is about. @param {StoredPool} pool @returns {string} */
@@ -99,9 +106,9 @@ function v4Chart(vaults, names, source, days) {
   /** @param {(asset: string) => boolean} test */
   const part = (test) => sum(rows.filter(({ asset }) => test(asset)).map(({ values }) => values), days);
   return { title: 'Held by Uniswap V4', mode: 'stack', format: 'usd', series: [
-    { name: source.dollars.length === 1 ? source.dollars[0].ticker : 'Stablecoins', color: 'c1', values: part((asset) => names.dollars.has(asset)) },
+    { name: source.dollars.length === 1 ? source.dollars[0].ticker : 'Stablecoins', color: 'c1', values: part((asset) => names.stables.has(asset)) },
     { name: `${source.native} and ${source.wrapped.ticker}`, color: 'c2', values: part(names.isNative) },
-    { name: source.stockReference ? 'Stock tokens' : 'Other listed tokens', color: 'c3', values: part((asset) => !names.dollars.has(asset) && !names.isNative(asset)) },
+    { name: source.stockReference ? 'Stock tokens' : 'Other listed tokens', color: 'c3', values: part((asset) => !names.stables.has(asset) && !names.isNative(asset)) },
   ] };
 }
 
@@ -125,17 +132,16 @@ function tokenRows(store, source, { price, pools }, names) {
       .reduce((total, { pool, values }) => total + pool.assets.reduce((held, asset, index) => (asset === address || (address === source.wrapped.address && asset === 'native') ? held + latest(values[index]) : held), 0), 0);
     const main = own[0]?.pool;
     return { ticker, name: name ?? ticker, price: prices, supplyValue: latest(carry(supply)) * latest(prices), v4, main,
-      liquidity: own.reduce((total, { total: value }) => total + latest(value), 0),
+      liquidity: own.reduce((total, { total: value }) => total + latest(value), 0), pools: own.filter(({ total }) => latest(total) >= COUNTED_POOL).length,
       mainQuote: main?.assets.filter((asset) => asset !== address).map((asset) => names.tickers.get(asset)).join('/') ?? '' };
   }).sort((a, b) => b.liquidity - a.liquidity);
 }
 
 /** @param {Store} all @param {Source} source @returns {Model} */
 export function buildModel(all, source) {
-  const store = recent(all);
+  const { store, valued } = recent(all, source);
   const { days, blocks } = store;
   const names = naming(source, store);
-  const valued = valueStore(store, source);
   const vaults = valued.pools.filter(({ pool }) => pool.kind === 'vault');
   const pools = valued.pools.filter(({ pool }) => pool.kind !== 'vault');
   const byExchange = totalsBy(pools, ({ exchange }) => exchange, days.length);
