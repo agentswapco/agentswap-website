@@ -88,6 +88,6 @@ export function shareCard(pairs, fees) {
             <h3 id="split">Where the liquidity sits</h3>
             ${shareBar('By pair', pairs)}
             ${shareBar('By pool fee', fees)}
-            <p class="note">Variable fees change with trading or by vote, so those pools have no fixed tier.</p>
+            <p class="note">Variable stands for fees that change with trading or by vote, or that are set pool by pool.</p>
           </section>`;
 }

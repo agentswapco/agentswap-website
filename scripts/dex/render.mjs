@@ -1,35 +1,55 @@
 /* Writes the DEX data section into the built site from the committed snapshot and daily readings.
- * Exports: buildDexPages. Dependencies: hub-page, chain-page, dashboard, chains, data/dex-snapshot.json, data/dex/. */
+ * Exports: buildDexPages. Dependencies: hub-page, dashboard/, chains, onchain/sources, data/dex-snapshot.json, data/dex/. */
 // @ts-check
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { chainPage } from './chain-page.mjs';
 import { CHAINS } from './chains.mjs';
+import { buildModel } from './dashboard/model.mjs';
 import { dashboardPage } from './dashboard/page.mjs';
 import { hubPage } from './hub-page.mjs';
+import { SOURCES } from './onchain/sources.mjs';
+import { loadStore } from './onchain/store.mjs';
 
 /** @typedef {import('./tables.mjs').Row} Row */
+/** @typedef {import('./onchain/store.mjs').Store} Store */
 
 const SNAPSHOT = new URL('../../data/dex-snapshot.json', import.meta.url);
-/** Daily on-chain readings, written by onchain/update.mjs. Chains without them keep the plain page. */
-const READINGS = new Map([['robinhood-chain', new URL('../../data/dex/robinhood-chain.json', import.meta.url)]]);
+
+/** The chains are added up day by day, so days after the last one they all have are left out.
+ * @param {Store[]} stores @returns {Store[]} */
+function upToSharedDay(stores) {
+  const last = stores.map(({ days }) => days[days.length - 1]).sort()[0];
+  return stores.map((store) => {
+    const end = store.days.indexOf(last) + 1;
+    /** @template T @param {T[]} series */
+    const cut = (series) => series.slice(0, end);
+    return {
+      ...store, days: cut(store.days), blocks: cut(store.blocks),
+      tokens: store.tokens.map((token) => ({ ...token, supply: cut(token.supply) })),
+      pools: store.pools.map((pool) => ({ ...pool, held: pool.held.map(cut), rate: cut(pool.rate) })),
+    };
+  });
+}
 
 /** @param {string} destination Root of the built site. */
 export async function buildDexPages(destination) {
-  const source = await readFile(SNAPSHOT, 'utf8');
+  const snapshot = await readFile(SNAPSHOT, 'utf8');
   /** @type {{ date: string, chains: Row[] }} */
-  const { date, chains } = JSON.parse(source);
-  const rows = new Map(chains.map((row) => [row.chainId, row]));
+  const { date, chains: rows } = JSON.parse(snapshot);
+  const listed = CHAINS.map((chain) => {
+    const row = rows.find(({ chainId }) => chainId === chain.id);
+    const source = SOURCES.find(({ chainId }) => chainId === chain.id);
+    if (!row || !source) throw new Error(`No data for ${chain.name}`);
+    return { chain, row, source };
+  });
+  const stores = upToSharedDay(await Promise.all(listed.map(({ source }) => loadStore(source.slug, source.chainId))));
+  const chains = listed.map((entry, index) => ({ ...entry, model: buildModel(stores[index], entry.source) }));
   const directory = join(destination, 'dex');
   await mkdir(directory, { recursive: true });
-  for (const chain of CHAINS) {
-    const row = rows.get(chain.id);
-    if (!row) throw new Error(`The snapshot has no data for ${chain.name}`);
-    const readings = READINGS.get(chain.slug);
-    const page = readings ? dashboardPage(chain, row, date, JSON.parse(await readFile(readings, 'utf8'))) : chainPage(chain, row, date);
-    await writeFile(join(directory, `${chain.slug}.html`), page);
+  for (const { chain, row, source, model } of chains) {
+    await writeFile(join(directory, `${chain.slug}.html`), dashboardPage(chain, row, date, model, source));
   }
-  await writeFile(join(directory, 'index.html'), hubPage(rows, date));
-  await writeFile(join(directory, 'snapshot.json'), source);
+  await writeFile(join(directory, 'index.html'), hubPage(chains, date));
+  await writeFile(join(directory, 'snapshot.json'), snapshot);
 }

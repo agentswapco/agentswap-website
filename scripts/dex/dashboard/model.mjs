@@ -1,132 +1,169 @@
-/* Turns the saved daily readings into the figures, charts and table rows of one dashboard.
- * Exports: buildModel and the Model, TokenRow, PoolRow and Part types. Dependencies: none. */
+/* Turns one chain's saved readings into the figures, charts and table rows of its dashboard.
+ * Exports: buildModel and the Model, TokenRow, PoolRow and Part types. Dependencies: onchain/prices. */
 // @ts-check
+import { carry, latest, sum, valueStore } from '../onchain/prices.mjs';
 
 /** @typedef {import('../../../js/dex/chart.js').Chart} Chart */
-/** @typedef {(number | null)[]} Series */
-/** @typedef {{ address: string, ticker: string, name: string, price: Series, supply: Series, v4: Series }} Token */
-/** @typedef {{ address: string, ticker: string, quote: string, exchange: string, kind: string, fee: number | null, value: Series }} Pool */
-/** @typedef {{ days: string[], blocks: number[], ethUsd: number[], usdgSupply: number[], v4Eth: number[], v4Usdg: number[], pools: Pool[], tokens: Token[] }} Store */
-/** @typedef {{ ticker: string, name: string, price: number[], supplyValue: number, liquidity: number, v4Value: number, main: Pool | undefined }} TokenRow */
+/** @typedef {import('../onchain/sources.mjs').Source} Source */
+/** @typedef {import('../onchain/store.mjs').Store} Store */
+/** @typedef {import('../onchain/store.mjs').StoredPool} StoredPool */
+/** @typedef {import('../onchain/prices.mjs').Valued} Valued */
+/** @typedef {Valued['pools'][number]} ValuedPool */
+/** `v4` is the part of the token held by Uniswap V4; `main` is the largest pool outside shared contracts.
+ * @typedef {{ ticker: string, name: string, price: number[], supplyValue: number, liquidity: number, v4: number, main: StoredPool | undefined, mainQuote: string }} TokenRow */
 /** @typedef {{ pair: string, exchange: string, fee: string, value: number[] }} PoolRow */
 /** @typedef {{ name: string, value: number }} Part */
-/** @typedef {{ days: string[], charts: Record<string, Chart>, tokens: TokenRow[], pools: PoolRow[], fees: Part[], pairs: Part[], exchanges: Map<string, number[]>,
- *   priced: number, issued: number, blockSeconds: number }} Model */
+/** `highlight` is the figure that sets the chain's tokens apart from its ETH and stablecoin pools.
+ * `blockSeconds` covers the last day, because a chain can change its block time. `exchanges` has the daily value of every measured exchange; `shared` names those that keep all pools in one contract.
+ * @typedef {{ days: string[], charts: Record<'liquidity' | 'v4' | 'tokens' | 'stables' | 'native', Chart>, tokens: TokenRow[], pools: PoolRow[],
+ *   highlight: { label: string, values: number[] }, fees: Part[], pairs: Part[], exchanges: Map<string, number[]>, shared: string[], listed: number, blockSeconds: number }} Model */
 
-/** Each exchange keeps one color; the rest share the neutral slot. */
-const EXCHANGE_COLORS = new Map([['Uniswap V3', 'c1'], ['GIGA V3', 'c2'], ['Aero CL', 'c3'], ['Ramses V3', 'c4'], ['up V3', 'c5']]);
 const SLOTS = ['c1', 'c2', 'c3', 'c4', 'c5'];
 const OTHER = 'c0';
-/** A quiet pool may have no price for a day or two; the last one stands in for this many days. */
-const CARRY_DAYS = 7;
 /** The store keeps every day; a page shows the most recent ones. */
 const WINDOW = 90;
-
-/** @param {Series} series @returns {number[]} Missing readings become the last known value, then zero. */
-function carry(series) {
-  let last = 0;
-  let age = 0;
-  return series.map((value) => {
-    age = value === null ? age + 1 : 0;
-    if (value !== null) last = value; else if (age > CARRY_DAYS) last = 0;
-    return last;
-  });
-}
-
-/** @param {number[][]} rows @param {number} days */
-const sum = (rows, days) => Array.from({ length: days }, (_, day) => rows.reduce((total, row) => total + row[day], 0));
-
-/** @param {number[]} values */
-const latest = (values) => values[values.length - 1];
 
 /** @template T @param {T[]} items @param {(item: T) => string} key @returns {Map<string, T[]>} */
 function groupBy(items, key) {
   /** @type {Map<string, T[]>} */
   const groups = new Map();
-  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+  for (const item of items) {
+    const group = groups.get(key(item));
+    if (group) group.push(item); else groups.set(key(item), [item]);
+  }
   return groups;
 }
 
-/** Concentrated pools with a fee set per swap or by vote have no fixed tier. @param {Pool} pool */
-function feeLabel({ kind, fee }) {
-  if (kind === 'v2') return '0.3%';
-  return kind === 'v3' && fee !== null ? `${fee}%` : 'Variable';
-}
-
-/** @param {Pool[]} pools @param {(pool: Pool) => string} key @returns {Part[]} */
-const parts = (pools, key) => [...groupBy(pools, key)]
-  .map(([name, group]) => ({ name, value: group.reduce((total, { value }) => total + (latest(carry(value))), 0) }))
-  .sort((a, b) => b.value - a.value);
-
-/** @param {Store} store @returns {Chart} */
-function exchangeChart({ days, pools }) {
-  const groups = groupBy(pools, ({ exchange }) => (EXCHANGE_COLORS.has(exchange) ? exchange : 'Other exchanges'));
-  const series = [...groups].map(([name, group]) => ({
-    name, color: EXCHANGE_COLORS.get(name) ?? OTHER, values: sum(group.map(({ value }) => carry(value)), days.length),
-  }));
-  series.sort((a, b) => a.color.replace(OTHER, 'c9').localeCompare(b.color.replace(OTHER, 'c9')));
-  return { title: 'Liquidity by exchange', mode: 'stack', format: 'usd', series };
-}
-
-/** @param {Store} store @param {{ price: number[], v4: number[] }[]} tokens @returns {Chart} */
-function v4Chart({ days, ethUsd, v4Eth, v4Usdg }, tokens) {
-  const stocks = sum(tokens.map(({ price, v4 }) => price.map((value, day) => value * v4[day])), days.length);
-  return { title: 'Held by Uniswap V4', mode: 'stack', format: 'usd', series: [
-    { name: 'USDG', color: 'c1', values: v4Usdg },
-    { name: 'ETH and WETH', color: 'c2', values: v4Eth.map((amount, day) => amount * ethUsd[day]) },
-    { name: 'Stock tokens', color: 'c3', values: stocks },
-  ] };
-}
-
-/** @param {{ ticker: string, value: number[] }[]} tokens @param {number} days @returns {Chart} */
-function stockChart(tokens, days) {
-  const ranked = [...tokens].sort((a, b) => latest(b.value) - latest(a.value));
-  const series = ranked.slice(0, SLOTS.length).map(({ ticker, value }, index) => ({ name: ticker, color: SLOTS[index], values: value }));
-  series.push({ name: 'Other stock tokens', color: OTHER, values: sum(ranked.slice(SLOTS.length).map(({ value }) => value), days) });
-  return { title: 'Stock token value', mode: 'stack', format: 'usd', series };
-}
-
 /** @param {Store} store @returns {Store} */
-function recent({ days, blocks, ethUsd, usdgSupply, v4Eth, v4Usdg, pools, tokens }) {
+function recent(store) {
   /** @template T @param {T[]} series */
   const cut = (series) => series.slice(-WINDOW);
   return {
-    days: cut(days), blocks: cut(blocks), ethUsd: cut(ethUsd), usdgSupply: cut(usdgSupply), v4Eth: cut(v4Eth), v4Usdg: cut(v4Usdg),
-    pools: pools.map((pool) => ({ ...pool, value: cut(pool.value) })),
-    tokens: tokens.map((token) => ({ ...token, price: cut(token.price), supply: cut(token.supply), v4: cut(token.v4) })),
+    ...store, days: cut(store.days), blocks: cut(store.blocks),
+    tokens: store.tokens.map((token) => ({ ...token, supply: cut(token.supply) })),
+    pools: store.pools.map((pool) => ({ ...pool, held: pool.held.map(cut), rate: cut(pool.rate) })),
   };
 }
 
-/** @param {Store} all @returns {Model} */
-export function buildModel(all) {
-  const store = recent(all);
-  const { days, blocks, ethUsd, usdgSupply, pools } = store;
-  const filled = store.tokens.map(({ ticker, name, price, supply, v4 }) => {
-    const prices = carry(price);
-    const supplies = carry(supply);
-    return { ticker, name, price: prices, v4: carry(v4), value: prices.map((value, day) => value * supplies[day]) };
-  });
-  const byTicker = groupBy(pools, ({ ticker }) => ticker);
-  const tokens = filled.filter(({ price }) => latest(price) > 0).map(({ ticker, name, price, v4, value }) => {
-    const own = (byTicker.get(ticker) ?? []).map((pool) => ({ pool, now: latest(carry(pool.value)) })).sort((a, b) => b.now - a.now);
-    return { ticker, name, price, supplyValue: latest(value), v4Value: latest(v4) * latest(price),
-      liquidity: own.reduce((total, { now }) => total + now, 0), main: own[0]?.pool };
-  }).sort((a, b) => b.liquidity - a.liquidity);
+/** The largest groups keep a color each; the rest share the neutral one.
+ * @param {Iterable<[string, number[]]>} groups @param {number} days @param {string} rest @returns {Chart['series']} */
+function topSeries(groups, days, rest) {
+  const ranked = [...groups].sort((a, b) => latest(b[1]) - latest(a[1]));
+  const series = ranked.slice(0, SLOTS.length).map(([name, values], index) => ({ name, color: SLOTS[index], values }));
+  const others = ranked.slice(SLOTS.length).map(([, values]) => values);
+  return others.length ? [...series, { name: rest, color: OTHER, values: sum(others, days) }] : series;
+}
+
+/** @param {ValuedPool[]} pools @param {(pool: StoredPool) => string} key @param {number} days @returns {Map<string, number[]>} */
+const totalsBy = (pools, key, days) => new Map([...groupBy(pools, ({ pool }) => key(pool))]
+  .map(([name, group]) => [name, sum(group.map(({ total }) => total), days)]));
+
+/** @param {Map<string, number[]>} groups @returns {Part[]} */
+const parts = (groups) => [...groups].map(([name, values]) => ({ name, value: latest(values) })).sort((a, b) => b.value - a.value);
+
+/** Names and classes of assets on one chain. @param {Source} source @param {Store} store */
+function naming(source, store) {
+  const tickers = new Map([['native', source.native], ...store.tokens.map(({ address, ticker }) => /** @type {[string, string]} */ ([address, ticker]))]);
+  const dollars = new Set(source.dollars.map(({ address }) => address));
+  const token = source.stockReference ? 'Stock token' : 'Token';
+  const stable = source.dollars.length === 1 ? source.dollars[0].ticker : 'stablecoin';
+  /** @param {string} asset */
+  const isNative = (asset) => asset === 'native' || asset === source.wrapped.address;
+  /** @param {StoredPool} pool @returns {string} */
+  const pairClass = ({ assets }) => {
+    if (assets.every((asset) => dollars.has(asset))) return 'Stablecoins only';
+    if (assets.length > 2) return 'Three or more tokens';
+    if (isNative(assets[0])) return `${source.native}/${stable}`;
+    return isNative(assets[1]) ? `${token}/${source.native}` : `${token}/${stable}`;
+  };
   return {
-    days, tokens, priced: tokens.length, issued: store.tokens.length,
-    blockSeconds: ((days.length - 1) * 86_400) / (latest(blocks) - blocks[0]),
-    pools: pools.map((pool) => ({ pair: `${pool.ticker}/${pool.quote}`, exchange: pool.exchange, fee: feeLabel(pool), value: carry(pool.value) }))
+    tickers, dollars, isNative, pairClass,
+    /** @param {StoredPool} pool */
+    pair: ({ assets }) => assets.map((asset) => tickers.get(asset)).join('/'),
+    /** @param {StoredPool} pool */
+    hasToken: ({ assets }) => assets.some((asset) => !dollars.has(asset) && !isNative(asset)),
+    /** The token a pool is about. @param {StoredPool} pool @returns {string} */
+    subject: (pool) => {
+      const [first] = pool.assets.filter((asset) => !dollars.has(asset) && !isNative(asset));
+      return (first && tickers.get(first)) ?? pairClass(pool);
+    },
+  };
+}
+
+/** A rate set per swap, by vote or per pool has no fixed figure. @param {StoredPool} pool */
+const feeLabel = ({ fee }) => (fee === null ? 'Variable' : `${fee}%`);
+
+/** @param {ValuedPool[]} vaults @param {ReturnType<typeof naming>} names @param {Source} source @param {number} days @returns {Chart} */
+function v4Chart(vaults, names, source, days) {
+  const rows = vaults.filter(({ pool }) => pool.exchange === 'Uniswap V4').flatMap(({ pool, values }) => pool.assets.map((asset, index) => ({ asset, values: values[index] })));
+  /** @param {(asset: string) => boolean} test */
+  const part = (test) => sum(rows.filter(({ asset }) => test(asset)).map(({ values }) => values), days);
+  return { title: 'Held by Uniswap V4', mode: 'stack', format: 'usd', series: [
+    { name: source.dollars.length === 1 ? source.dollars[0].ticker : 'Stablecoins', color: 'c1', values: part((asset) => names.dollars.has(asset)) },
+    { name: `${source.native} and ${source.wrapped.ticker}`, color: 'c2', values: part(names.isNative) },
+    { name: source.stockReference ? 'Stock tokens' : 'Other listed tokens', color: 'c3', values: part((asset) => !names.dollars.has(asset) && !names.isNative(asset)) },
+  ] };
+}
+
+/** @param {Store} store @param {Source} source @param {number} days @returns {Chart} */
+function stableChart(store, { dollars }, days) {
+  const supplies = new Map(store.tokens.map(({ address, supply }) => [address, carry(supply)]));
+  const groups = new Map(dollars.map(({ address, ticker }) => [ticker, supplies.get(address) ?? []]));
+  const single = dollars.length === 1;
+  const title = single ? `${dollars[0].ticker} supply` : 'Stablecoin supply';
+  return { title, mode: single ? 'line' : 'stack', format: 'usd', series: single ? [{ name: title, color: 'c1', values: groups.get(dollars[0].ticker) ?? [] }] : topSeries(groups, days, 'Others') };
+}
+
+/** Tokens with a price on the latest day, largest liquidity first.
+ * @param {Store} store @param {Source} source @param {Valued} valued @param {ReturnType<typeof naming>} names @returns {TokenRow[]} */
+function tokenRows(store, source, { price, pools }, names) {
+  const listed = store.tokens.filter(({ address }) => latest(price.get(address) ?? [null]) !== null && !(source.stockReference && address === source.wrapped.address));
+  return listed.map(({ address, ticker, name, supply }) => {
+    const prices = carry(price.get(address) ?? []);
+    const own = pools.filter(({ pool }) => pool.kind !== 'vault' && pool.assets.includes(address)).sort((a, b) => latest(b.total) - latest(a.total));
+    const v4 = pools.filter(({ pool }) => pool.kind === 'vault' && pool.exchange === 'Uniswap V4')
+      .reduce((total, { pool, values }) => total + pool.assets.reduce((held, asset, index) => (asset === address || (address === source.wrapped.address && asset === 'native') ? held + latest(values[index]) : held), 0), 0);
+    const main = own[0]?.pool;
+    return { ticker, name: name ?? ticker, price: prices, supplyValue: latest(carry(supply)) * latest(prices), v4, main,
+      liquidity: own.reduce((total, { total: value }) => total + latest(value), 0),
+      mainQuote: main?.assets.filter((asset) => asset !== address).map((asset) => names.tickers.get(asset)).join('/') ?? '' };
+  }).sort((a, b) => b.liquidity - a.liquidity);
+}
+
+/** @param {Store} all @param {Source} source @returns {Model} */
+export function buildModel(all, source) {
+  const store = recent(all);
+  const { days, blocks } = store;
+  const names = naming(source, store);
+  const valued = valueStore(store, source);
+  const vaults = valued.pools.filter(({ pool }) => pool.kind === 'vault');
+  const pools = valued.pools.filter(({ pool }) => pool.kind !== 'vault');
+  const byExchange = totalsBy(pools, ({ exchange }) => exchange, days.length);
+  const stocks = store.tokens.filter(({ address }) => address !== source.wrapped.address).map(({ address, ticker, supply }) => {
+    const prices = carry(valued.price.get(address) ?? days.map(() => null));
+    return /** @type {[string, number[]]} */ ([ticker, carry(supply).map((amount, day) => amount * prices[day])]);
+  });
+  return {
+    days, exchanges: new Map([...byExchange, ...totalsBy(vaults, ({ exchange }) => exchange, days.length)]),
+    highlight: source.stockReference
+      ? { label: 'Stock token value', values: sum(stocks.map(([, values]) => values), days.length) }
+      : { label: 'Liquidity of listed tokens', values: sum(pools.filter(({ pool }) => names.hasToken(pool)).map(({ total }) => total), days.length) },
+    shared: [...new Set(source.vaults.map(({ exchange }) => exchange))],
+    blockSeconds: 86_400 / (latest(blocks) - blocks[blocks.length - 2]),
+    listed: store.tokens.length - source.dollars.length - (source.stockReference ? 1 : 0),
+    tokens: tokenRows(store, source, valued, names),
+    pools: pools.map(({ pool, total }) => ({ pair: names.pair(pool), exchange: pool.exchange, fee: feeLabel(pool), value: total }))
       .sort((a, b) => latest(b.value) - latest(a.value)),
-    exchanges: new Map([...groupBy(pools, ({ exchange }) => exchange)]
-      .map(([name, group]) => [name, sum(group.map(({ value }) => carry(value)), days.length)])),
-    fees: parts(pools, feeLabel),
-    pairs: parts(pools, ({ ticker, quote }) => (ticker === 'WETH' ? 'WETH/USDG' : `Stock token/${quote}`)),
+    fees: parts(totalsBy(pools, feeLabel, days.length)),
+    pairs: parts(totalsBy(pools, names.pairClass, days.length)),
     charts: {
-      liquidity: exchangeChart(store),
-      v4: v4Chart(store, filled),
-      stocks: stockChart(filled, days.length),
-      usdg: { title: 'USDG supply', mode: 'line', format: 'usd', series: [{ name: 'USDG supply', color: 'c1', values: usdgSupply }] },
-      eth: { title: 'ETH price', mode: 'line', format: 'price', series: [{ name: 'ETH price', color: 'c1', values: ethUsd }] },
+      liquidity: { title: 'Liquidity by exchange', mode: 'stack', format: 'usd', series: topSeries(byExchange, days.length, 'Other exchanges') },
+      v4: v4Chart(vaults, names, source, days.length),
+      tokens: source.stockReference
+        ? { title: 'Stock token value', mode: 'stack', format: 'usd', series: topSeries(stocks, days.length, 'Other stock tokens') }
+        : { title: 'Liquidity by token', mode: 'stack', format: 'usd', series: topSeries(totalsBy(pools, names.subject, days.length), days.length, 'Other tokens') },
+      stables: stableChart(store, source, days.length),
+      native: { title: `${source.native} price`, mode: 'line', format: 'price', series: [{ name: `${source.native} price`, color: 'c1', values: valued.native }] },
     },
   };
 }

@@ -63,6 +63,7 @@
 .dashboard :focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .card { min-width: 0; padding: 0.875rem 1rem; border: 1px solid var(--border); background: var(--bg-block); }
 .stack { display: grid; align-content: start; gap: 0.75rem; min-width: 0; }
 .dashboard main > .cards, .dashboard main > .card { margin-top: 0.75rem; }
@@ -101,6 +102,7 @@
 .dashboard tbody th { font-weight: 400; }
 .dashboard tbody tr:hover { background: #181818; }
 .mini { margin-top: 0.5rem; }
+.mini tbody th { overflow-wrap: anywhere; }
 .mini th:first-child, .mini td:first-child, .data th:first-child, .card table th:first-child { padding-left: 0; }
 .mini td:last-child, .mini th:last-child { padding-right: 0; }
 .mini th:not(:first-child), .mini td, .data th:not(:first-child), .data td { text-align: right; font-variant-numeric: tabular-nums; }
@@ -132,7 +134,7 @@
 }
 @media (max-width: 52rem) {
   .dashboard main { padding-inline: 1rem; }
-  .cards { grid-template-columns: minmax(0, 1fr); }
+  .cards, .cards.three { grid-template-columns: minmax(0, 1fr); }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tiles div:nth-child(odd) { border-left: 0; }
   .tiles div:nth-child(n + 3) { border-top: 1px solid var(--border); }

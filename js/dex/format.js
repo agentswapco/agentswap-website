@@ -18,8 +18,9 @@ export function compact(value) {
 /** @param {number} value */
 export const usd = (value) => `$${compact(value)}`;
 
-/** A unit price with cents. @param {number} value */
-export const price = (value) => `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: value < 1 ? 4 : 2 })}`;
+/** A unit price with cents; below one cent it keeps four digits. @param {number} value */
+export const price = (value) => `$${value.toLocaleString('en-US', value > 0 && value < 0.01
+  ? { maximumSignificantDigits: 4 } : { minimumFractionDigits: 2, maximumFractionDigits: value < 1 ? 4 : 2 })}`;
 
 /** @param {number} ratio */
 export function percent(ratio) {

@@ -1,5 +1,5 @@
 /* Public names and pool designs for the exchange ids returned by the Smart Router catalog.
- * Exports: DESIGNS, describeVenues. Dependencies: none; an unknown id stops the snapshot. */
+ * Exports: DESIGNS, designOf, describeVenues. Dependencies: none; an unknown id stops the snapshot. */
 // @ts-check
 
 export const DESIGNS = {
@@ -54,6 +54,13 @@ const CHAIN_VENUES = {
   4663: { AerodromeSlipstream: [['up V3', 'concentrated']] },
   8453: { AerodromeSlipstream: [['Aerodrome Slipstream', 'concentrated'], ['WindSwap V3', 'concentrated']] },
 };
+
+/** Pool design behind a public name. @param {string} name @returns {Design} */
+export function designOf(name) {
+  const venue = [...Object.values(VENUES), ...Object.values(CHAIN_VENUES).flatMap((ids) => Object.values(ids).flat())].find(([known]) => known === name);
+  if (!venue) throw new Error(`No pool design for ${name}`);
+  return venue[1];
+}
 
 /** Forks whose brand is not identified; they are counted, not named. */
 const UNNAMED = new Set(['BscV2Clone', 'BscV2Dd538e', 'UniV3ForkBase']);

@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-/** The base stylesheet keeps its address: pages that use nothing else then stay byte-identical between releases. */
+/** The base stylesheet keeps its address, so pages that use nothing else stay byte-identical between releases. A change
+ * to it can take hours to reach returning visitors; new pages must not depend on one. */
 const FIXED = new Set(['css/style.css']);
 
 /** @param {string} root @param {string} folder @param {string} extension @returns {Promise<string[]>} Paths from the root, sorted */

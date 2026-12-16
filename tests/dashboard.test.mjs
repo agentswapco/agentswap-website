@@ -1,4 +1,4 @@
-/* Checks dashboard numbers, chart scales, the daily block search and fingerprinted assets.
+/* Checks dashboard numbers, prices, chart scales and fingerprinted assets.
  * Entry point: node --test tests/*.test.mjs. Dependencies: Node.js test runner, js/dex, scripts/dex, dist/. */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -6,19 +6,31 @@ import { test } from 'node:test';
 
 import { scale, sparkline } from '../js/dex/chart.js';
 import { axisValue, change, compact, percent, price } from '../js/dex/format.js';
+import { exchangeRows } from '../scripts/dex/dashboard/exchanges.mjs';
 import { buildModel } from '../scripts/dex/dashboard/model.mjs';
 import { poolTable } from '../scripts/dex/dashboard/rows.mjs';
-import { blockBefore, usage } from '../scripts/dex/onchain/rpc.mjs';
+import { A } from './fake-chain.mjs';
 
-const DAYS = ['2026-01-01', '2026-01-02', '2026-01-03'];
-const pool = (fields) => ({ address: '0x1', ticker: 'AAA', quote: 'USDG', exchange: 'Uniswap V3', kind: 'v3', fee: 0.05, value: [10, 20, 30], ...fields });
-const token = (fields) => ({ address: '0x2', ticker: 'AAA', name: 'Triple A', price: [1, 2, 3], supply: [100, 100, 100], v4: [5, 5, 5], ...fields });
-const store = (fields) => ({ days: DAYS, blocks: [0, 1000, 2000], ethUsd: [2, 2, 2], usdgSupply: [9, 9, 9], v4Eth: [1, 1, 1], v4Usdg: [4, 4, 4], pools: [pool({})], tokens: [token({})], ...fields });
+const [AAA, WETH, USD, BBB] = [A(1), A(2), A(3), A(4)];
+const SOURCE = { chainId: 1, slug: 'test', native: 'ETH', wrapped: { ticker: 'WETH', address: WETH, decimals: 18 }, dollars: [{ ticker: 'USD', address: USD, decimals: 6 }], tokens: [], vaults: [{ exchange: 'Uniswap V4', address: A(9) }], factories: [] };
+const always = (length, value) => new Array(length).fill(value);
+const entry = (exchange, assets, held, rate, fields = {}) => ({ address: exchange + assets.join(), exchange, kind: 'v3', fee: 0.05, assets, held, rate, ...fields });
+
+/** Three tokens and an ETH pool at $2 per ETH, which every test needs for a native price. */
+function store(length, pools) {
+  const start = Date.UTC(2026, 0, 1);
+  return {
+    chainId: 1, searched: '', days: always(length, 0).map((_, day) => new Date(start + day * 86_400_000).toISOString().slice(0, 10)), blocks: always(length, 0).map((_, day) => day * 1000),
+    tokens: [['WETH', WETH, 50], ['USD', USD, 900], ['AAA', AAA, 100], ['BBB', BBB, 10]].map(([ticker, address, supply]) => ({ ticker, address, name: ticker, decimals: 18, supply: always(length, supply) })),
+    pools: [entry('Uniswap V3', [WETH, USD], [always(length, 1000), always(length, 2000)], always(length, 2)), ...pools],
+  };
+}
+const tokenNamed = ({ tokens }, name) => tokens.find(({ ticker }) => ticker === name);
 
 test('figures keep three digits and round up to the next unit', () => {
   assert.deepEqual([999, 1234, 12_345, 999_960, 75_300_000, 1.5e9].map(compact), ['999', '1.23K', '12.3K', '1.00M', '75.3M', '1.50B']);
   assert.deepEqual(['$75.0M', '$2,800.00', '$62.5M', '$0.0500', '$100M'].map(axisValue), ['$75M', '$2,800', '$62.5M', '$0.05', '$100M']);
-  assert.deepEqual([price(1006.234), price(0.1234)], ['$1,006.23', '$0.1234']);
+  assert.deepEqual([price(1006.234), price(0.1234), price(0.0000041237)], ['$1,006.23', '$0.1234', '$0.000004124']);
   assert.deepEqual([percent(0), percent(0.0002), percent(0.4567)], ['0.0%', 'under 0.1%', '45.7%']);
 });
 
@@ -38,57 +50,57 @@ test('axis steps are even and cover the data', () => {
   assert.equal(sparkline([null, 4, null]), '');
 });
 
-test('a short gap repeats the last reading and a long one becomes zero', () => {
-  const days = Array.from({ length: 12 }, (_, index) => `2026-01-${index + 10}`);
-  const flat = (value) => days.map(() => value);
-  const gap = [10, ...new Array(11).fill(null)];
-  const { charts, tokens } = buildModel(store({ days, blocks: days.map((_, index) => index), ethUsd: flat(2), usdgSupply: flat(1), v4Eth: flat(1), v4Usdg: flat(1),
-    pools: [pool({ value: gap })], tokens: [token({ price: gap, supply: flat(1), v4: flat(0) })] }));
-  assert.deepEqual(charts.liquidity.series[0].values, [10, 10, 10, 10, 10, 10, 10, 10, 0, 0, 0, 0]);
-  assert.equal(tokens.length, 0);
+test('the pool with the most ETH or stablecoins sets the price', () => {
+  const pools = [entry('Aero CL', [AAA, USD], [always(2, 9000), always(2, 1500)], always(2, 4)), entry('Uniswap V3', [AAA, WETH], [always(2, 10), always(2, 1600)], always(2, 3))];
+  const row = tokenNamed(buildModel(store(2, pools), SOURCE), 'AAA');
+  assert.deepEqual(row.price, [6, 6], '3 ETH at $2, because $3,200 beats $1,500');
+  assert.equal(row.supplyValue, 600);
+  assert.equal(row.main.exchange, 'Aero CL', 'the largest pool counts both sides');
+});
+
+test('constant-product pools are priced from their balances, stable pairs are not', () => {
+  const pairs = (kind, fields) => [entry('Uniswap V2', [AAA, USD], [always(2, 500), always(2, 2000)], always(2, null), { kind, ...fields })];
+  assert.equal(tokenNamed(buildModel(store(2, pairs('v2')), SOURCE), 'AAA').price[1], 4);
+  assert.equal(tokenNamed(buildModel(store(2, pairs('solidly', { stable: true })), SOURCE), 'AAA'), undefined);
+});
+
+test('a token without a price today is valued at its last one and left out of the table', () => {
+  const held = [always(12, 1000), [5000, ...always(11, 10)]];
+  const model = buildModel(store(12, [entry('Aero CL', [AAA, USD], held, always(12, 5))]), SOURCE);
+  const values = model.exchanges.get('Aero CL');
+  assert.deepEqual([values[0], values[1], values[7], values[8]], [10_000, 5010, 5010, 10], 'the last price holds for seven days');
+  assert.equal(tokenNamed(model, 'AAA'), undefined);
+  assert.equal(model.listed, 3);
+});
+
+test('a missing balance repeats the last one, a balance of zero does not', () => {
+  const held = [[100, null, 0], [2000, null, 0]];
+  const model = buildModel(store(3, [entry('Aero CL', [AAA, USD], held, [5, null, null])]), SOURCE);
+  assert.deepEqual(model.exchanges.get('Aero CL'), [2500, 2500, 0]);
 });
 
 test('a page shows the latest 90 days of a longer history', () => {
-  const days = Array.from({ length: 120 }, (_, index) => new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10));
-  const rising = days.map((_, index) => index);
-  const model = buildModel(store({ days, blocks: rising, ethUsd: rising, usdgSupply: rising, v4Eth: rising, v4Usdg: rising,
-    pools: [pool({ value: rising })], tokens: [token({ price: rising, supply: rising, v4: rising })] }));
-  assert.equal(model.days.length, 90);
-  assert.equal(model.charts.eth.series[0].values[0], 30);
-  assert.equal(model.pools[0].value.length, 90);
+  const model = buildModel(store(120, []), SOURCE);
+  assert.deepEqual([model.days.length, model.days[0], model.pools[0].value.length], [90, '2026-01-31', 90]);
 });
 
-test('token rows join supply, pools and Uniswap V4 holdings', () => {
-  const { tokens, pairs, fees, exchanges } = buildModel(store({ pools: [pool({}), pool({ exchange: 'Aero CL', kind: 'slipstream', value: [0, 0, 70] })] }));
-  const [{ supplyValue, liquidity, v4Value, main }] = tokens;
-  assert.deepEqual({ supplyValue, liquidity, v4Value, main: main.exchange }, { supplyValue: 300, liquidity: 100, v4Value: 15, main: 'Aero CL' });
-  assert.deepEqual(pairs, [{ name: 'Stock token/USDG', value: 100 }]);
-  assert.deepEqual(fees.map(({ name }) => name), ['Variable', '0.05%']);
-  assert.deepEqual(exchanges.get('Aero CL'), [0, 0, 70]);
+test('Uniswap V4 is kept apart from pools and added to the exchange list', () => {
+  const vault = entry('Uniswap V4', ['native', WETH, USD, AAA, BBB], [[1, 1], [2, 2], [30, 30], [4, 4], [5, 5]], [null, null], { kind: 'vault', fee: null });
+  const model = buildModel(store(2, [vault, entry('Aero CL', [AAA, USD], [always(2, 400), always(2, 1200)], always(2, 3), { kind: 'slipstream', fee: null })]), SOURCE);
+  assert.deepEqual(model.charts.v4.series.map(({ values }) => values[1]), [30, 6, 12], 'a token without a price adds nothing');
+  assert.equal(tokenNamed(model, 'WETH').v4, 6);
+  assert.deepEqual(model.charts.liquidity.series.map(({ name, values }) => [name, values[1]]), [['Uniswap V3', 4000], ['Aero CL', 2400]]);
+  assert.deepEqual(model.pairs, [{ name: 'ETH/USD', value: 4000 }, { name: 'Token/USD', value: 2400 }]);
+  assert.deepEqual(model.fees.map(({ name }) => name), ['0.05%', 'Variable']);
+  const rows = exchangeRows([{ name: 'Curve', design: 'curve' }, { name: 'Aero CL', design: 'concentrated' }], model);
+  assert.deepEqual(rows.map(({ name, values }) => [name, values?.[1] ?? null]), [['Uniswap V3', 4000], ['Aero CL', 2400], ['Uniswap V4', 48], ['Curve', null]]);
 });
 
 test('a listed pool shows its share of all liquidity, including pools left out of the table', () => {
-  const { pools } = buildModel(store({ pools: [pool({ value: [0, 0, 75] }), pool({ value: [0, 0, 25] })] }));
-  const html = poolTable(pools, 1);
+  const row = (value) => ({ pair: 'AAA/USD', exchange: 'Aero CL', fee: '0.05%', value: [0, value] });
+  const html = poolTable([row(75), row(25)], 1);
   assert.equal(html.match(/<tr>/g)?.length, 2);
   assert.match(html, />75\.0%</);
-});
-
-test('the day boundary is found in few requests even when block times change', async (context) => {
-  const timeOf = (block) => (block < 5e7 ? block * 0.25 : 5e7 * 0.25 + (block - 5e7) * 0.1);
-  const latest = 139_000_000;
-  context.mock.method(globalThis, 'fetch', async (_, { body }) => {
-    const tag = JSON.parse(body).params[0];
-    const number = tag === 'latest' ? latest : Number(tag);
-    return { json: async () => ({ result: { number: `0x${number.toString(16)}`, timestamp: `0x${Math.floor(timeOf(number)).toString(16)}` } }) };
-  });
-  const target = 20_000_000;
-  for (const known of [1, 120_000_000]) {
-    const before = usage.requests;
-    const block = await blockBefore('http://test', target, known);
-    assert.ok(Math.floor(timeOf(block)) < target && Math.floor(timeOf(block + 1)) >= target, String(block));
-    assert.ok(usage.requests - before <= 16, `${usage.requests - before} requests`);
-  }
 });
 
 test('pages use fingerprinted scripts and styles', () => {

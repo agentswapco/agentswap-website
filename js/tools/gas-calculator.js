@@ -3,7 +3,7 @@
 // @ts-check
 import { readFields } from './fields.js';
 import { formatNumber, formatUsd, parseNumber, setText } from './format.js';
-import { fetchGasPriceGwei, fetchNativeUsd } from './live-data.js';
+import { fetchGasPriceGwei, fetchNativeUsd, forgetAnswers } from './live-data.js';
 import { NETWORKS } from './networks.js';
 
 /** @typedef {{ gwei: number | null, usd: number | null, done: boolean }} Live */
@@ -94,7 +94,7 @@ function bind() {
     render();
   });
   field('network').addEventListener('change', () => { typed.clear(); render(); });
-  document.getElementById('refresh')?.addEventListener('click', loadAll);
+  document.getElementById('refresh')?.addEventListener('click', () => { forgetAnswers(); void loadAll(); });
   document.getElementById('gas-form')?.addEventListener('submit', (event) => event.preventDefault());
 }
 
