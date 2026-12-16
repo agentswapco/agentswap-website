@@ -1,0 +1,169 @@
+<!-- Guide: connect Claude to on-chain trading over MCP, from read-only to capped live trades.
+     Exports: calculator or guide content and site navigation.
+     Dependencies: shared static CSS, AgentSwap CLI documentation.  -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Set up a Claude trading bot in six steps: install the CLI, connect it over MCP, check unsigned previews, then allow small live trades with a hard cap.">
+    <meta property="og:title" content="Claude Trading Bot: Connect Claude to a DEX with MCP | AgentSwap">
+    <meta property="og:description" content="Set up a Claude trading bot in six steps: install the CLI, connect it over MCP, check unsigned previews, then allow small live trades with a hard cap.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://agentswap.co/guides/claude-trading-bot">
+    <title>Claude Trading Bot: Connect Claude to a DEX with MCP | AgentSwap</title>
+    <link rel="canonical" href="https://agentswap.co/guides/claude-trading-bot">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tools.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="site-shell">
+      <nav class="site-nav" aria-label="Main navigation">
+        <div class="site-nav-inner">
+          <a class="site-brand" href="/"><img src="/brand/mark.svg" width="24" height="24" alt=""> AgentSwap</a>
+          <a href="https://docs.agentswap.co/">docs</a>
+          <a href="/docs/api">api</a>
+          <a href="/docs/cli">cli &amp; mcp</a>
+          <a href="/docs/chains">chains</a>
+          <a href="/tools/">tools</a>
+          <a href="/guides/">guides</a>
+          <a href="/dex/">dex data</a>
+          <a class="text-green" href="https://app.agentswap.co/">launch app &rarr;</a>
+        </div>
+      </nav>
+      <main id="main" class="prose">
+        <div class="docs-path"><a href="/guides/">guides</a>/claude-trading-bot</div>
+        <h1 class="page-title"><span aria-hidden="true"># </span>How to Build a Claude Trading Bot</h1>
+        <p class="lead">Claude cannot trade on its own. Give it trading tools over MCP, the protocol Claude uses to call outside programs, and it can read prices, prepare swaps and, if you allow it, sign them. This guide starts read-only and adds live trading at the end, with limits that Claude cannot change.</p>
+        <p class="byline">Covers setup and limits, not strategy. Commands checked with AgentSwap CLI 0.13.0 and Claude Code.</p>
+        <section class="product-section" aria-labelledby="need">
+          <h2 id="need">What you need</h2>
+          <ul>
+            <li>macOS or Linux, with <a href="https://claude.com/claude-code">Claude Code</a> or another MCP client.</li>
+            <li>A main wallet that holds the tokens to trade, plus some of the network's gas token. On Base that is ETH.</li>
+            <li>A second, empty wallet for the agent. Save its private key (64 letters and digits, with or without <code>0x</code> in front) in a file named <code>agent-signer.txt</code>. Never use your main wallet's key.</li>
+          </ul>
+          <p>In the commands below, replace <code>0xMainWallet</code> and <code>0xAgentWallet</code> with your two addresses, and <code>/full/path</code> with the folder that holds the key file.</p>
+        </section>
+        <section class="block mb-8" aria-labelledby="install">
+          <h2 class="block-title" id="install">## 1. Install the CLI</h2>
+          <pre><code>curl -fsSL https://agentswap.co/install.sh | sh
+agentswap --version</code></pre>
+          <p>The script checks the download against its published checksum and installs to <code>~/.local/bin</code> without <code>sudo</code>. If the second command is not found, add that folder to your <code>PATH</code>.</p>
+        </section>
+        <section class="block mb-8" aria-labelledby="key">
+          <h2 class="block-title" id="key">## 2. Get an API key for quotes</h2>
+          <pre><code>chmod 600 ./agent-signer.txt
+agentswap register --address 0xAgentWallet --key-file ./agent-signer.txt</code></pre>
+          <p>Registration signs a message to prove you control the address. It sends no transaction. The API key is saved for later commands, including the MCP server. A new key covers a limited number of requests; <code>agentswap key-info</code> shows how many are left.</p>
+        </section>
+        <section class="block mb-8" aria-labelledby="connect">
+          <h2 class="block-title" id="connect">## 3. Connect Claude without signing</h2>
+          <pre><code>claude mcp add agentswap -- agentswap --key-file /full/path/agent-signer.txt mcp
+claude mcp get agentswap</code></pre>
+          <p>The second command should report <code>Connected</code>. If it says the folder is not trusted, run <code>claude</code> there once, accept the folder, and check again. The server is added for the current folder; put <code>-s user</code> after <code>add</code> to use it in every folder. Then start Claude again so it loads the new tools.</p>
+          <p>For an MCP client that uses a JSON file, add:</p>
+          <pre><code>{
+  "mcpServers": {
+    "agentswap": {
+      "command": "agentswap",
+      "args": ["--key-file", "/full/path/agent-signer.txt", "mcp"]
+    }
+  }
+}</code></pre>
+          <p>A desktop client may not find <code>agentswap</code> by name. If so, use its full path as the command.</p>
+          <p>The key file tells the server which agent it prepares trades for. Started this way, the server never signs a trade. It returns unsigned previews.</p>
+        </section>
+        <section class="block mb-8" aria-labelledby="try">
+          <h2 class="block-title" id="try">## 4. Try it with quotes</h2>
+          <p>Ask Claude, for example:</p>
+          <ul>
+            <li>"Quote 100 USDC to WETH on Base and tell me the price per WETH."</li>
+            <li>"Compare that with the same swap on Arbitrum."</li>
+            <li>"List the tokens that 0xMainWallet holds on Base."</li>
+          </ul>
+        </section>
+        <section class="block mb-8" aria-labelledby="limits">
+          <h2 class="block-title" id="limits">## 5. Set limits from your main wallet</h2>
+          <p>Open <a href="https://app.agentswap.co/agents">agent access in the app</a> with your main wallet. These steps send transactions, so they cost gas.</p>
+          <ol>
+            <li>Choose Base, and set up your proxy if the app asks. It is a contract that you own and that checks every trade.</li>
+            <li>Authorize the agent's address. For this example, let it spend USDC and receive WETH.</li>
+            <li>Set a USDC cap and its period, for example 10 USDC per day. The cap refills every period.</li>
+            <li>Turn on intents and turn off market swaps. This guide only needs intents.</li>
+            <li>Pick an expiry date and confirm.</li>
+            <li>On the agent's card, approve USDC to your proxy. Approve only what the agent needs: tokens you have not approved to the proxy cannot leave your wallet through it.</li>
+          </ol>
+          <p>Your funds stay in your main wallet until a trade executes, and the output returns there. Check the result at any time:</p>
+          <pre><code>agentswap policy --chainid 8453 --owner 0xMainWallet --agent 0xAgentWallet</code></pre>
+          <p>Then ask Claude for an unsigned preview:</p>
+          <ul>
+            <li>"My main wallet is 0xMainWallet. Preview an intent that sells 5 USDC for WETH on Base, and explain the lowest output you chose."</li>
+          </ul>
+          <p>Agents can trade on Base, Arbitrum One, BNB Smart Chain, Robinhood Chain and Arc.</p>
+        </section>
+        <section class="block mb-8" aria-labelledby="live">
+          <h2 class="block-title" id="live">## 6. Allow small live trades</h2>
+          <p>Replace the server from step 3 with one that can sign. If you used <code>-s user</code> there, use it here too:</p>
+          <pre><code>claude mcp remove agentswap
+claude mcp add agentswap -- agentswap --allow-trade --max-amount 5000000 \
+  --key-file /full/path/agent-signer.txt mcp</code></pre>
+          <p><code>--max-amount</code> caps the input of each trade in raw units: 5000000 is 5 USDC, because USDC has 6 decimals on Base. The number is the same for every token, and its value is not: for a Bitcoin token with 8 decimals, 5000000 is 0.05 BTC. Set it for the token the agent spends, and use the <a href="/tools/eth-unit-converter#tokens">unit converter</a> to check it.</p>
+          <p>Start Claude again after this change.</p>
+          <p>Claude can now place intents. The agent wallet needs no gas for them, because the solver that fills an intent pays it.</p>
+        </section>
+        <section class="product-section" aria-labelledby="layers">
+          <h2 id="layers">What stops a bad trade</h2>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Limit</th><th scope="col">Set in</th><th scope="col">Claude can change it?</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Tokens, caps, expiry, allowed actions</th><td>Your on-chain permission</td><td>No. Only your main wallet can</td></tr>
+                <tr><th scope="row">Largest single trade</th><td><code>--max-amount</code></td><td>Not through the trading tools. It is fixed when the server starts</td></tr>
+                <tr><th scope="row">Signing at all</th><td><code>--allow-trade</code></td><td>Not through the trading tools. Off unless you start the server with it</td></tr>
+                <tr><th scope="row">Lowest acceptable output</th><td>Each trade</td><td>Yes. Claude chooses it, and the contract does not compare it with the market price</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>If Claude can also run shell commands on the same computer, it can start the CLI itself with other settings. The on-chain permission still applies then. Set each cap to an amount you can afford to lose in every period, and keep token approvals small.</p>
+        </section>
+        <section class="product-section" aria-labelledby="tools">
+          <h2 id="tools">The 14 tools Claude gets</h2>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th><th scope="col">Can sign?</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>quote</code>, <code>batch_quote</code></th><td>Price one swap or several</td><td>No</td></tr>
+                <tr><th scope="row"><code>tokens</code>, <code>pools</code></th><td>Look up tokens and pools</td><td>No</td></tr>
+                <tr><th scope="row"><code>portfolio</code></th><td>List token holdings of an address</td><td>No</td></tr>
+                <tr><th scope="row"><code>policy</code></th><td>Read what the owner allowed and how much is left</td><td>No</td></tr>
+                <tr><th scope="row"><code>grant_link</code></th><td>Build a link where the owner reviews a permission</td><td>No</td></tr>
+                <tr><th scope="row"><code>intent_list</code>, <code>intent_status</code></th><td>Track intents</td><td>No</td></tr>
+                <tr><th scope="row"><code>batch_sell_plan</code>, <code>batch_sell_report</code></th><td>Plan and report a sale of several tokens</td><td>No</td></tr>
+                <tr><th scope="row"><code>trade</code></th><td>Prepare or sign a swap</td><td>Yes</td></tr>
+                <tr><th scope="row"><code>intent_place</code></th><td>Prepare or sign an intent</td><td>Yes</td></tr>
+                <tr><th scope="row"><code>batch_sell_run</code></th><td>Run a sale the owner confirmed</td><td>Yes</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="product-section" aria-labelledby="risks">
+          <h2 id="risks">What can still go wrong</h2>
+          <ul>
+            <li><strong>Claude can be wrong about the market.</strong> Limits cap a loss. They do not make a strategy profitable.</li>
+            <li><strong>Text can contain instructions.</strong> A web page or token name that Claude reads may try to steer it. Keep the list of allowed tokens short.</li>
+            <li><strong>A poor price inside the limits still executes.</strong> Check the minimum output with the <a href="/tools/slippage-calculator">slippage calculator</a>.</li>
+            <li><strong>A leaked agent key can cost you the full cap in every period.</strong> The contract does not check the price, so a thief can trade your tokens away for almost nothing until the permission expires or you revoke it. Revoke it in the app from your main wallet, and remove the token approvals too.</li>
+          </ul>
+        </section>
+        <section class="product-section" aria-labelledby="next">
+          <h2 id="next">Next steps</h2>
+          <p><a href="/guides/agent-wallet">Compare agent wallet types &rarr;</a><br><a href="/docs/cli">CLI and MCP overview &rarr;</a><br><a href="https://docs.agentswap.co/cli/trade/">Trade command reference &rarr;</a></p>
+        </section>
+      </main>
+      <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>
+    </div>
+  </body>
+</html>

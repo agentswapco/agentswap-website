@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://agentswap.co/</loc>
-    <lastmod>2026-09-06</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
@@ -12,12 +12,82 @@
   </url>
   <url>
     <loc>https://agentswap.co/docs/chains</loc>
-    <lastmod>2026-09-06</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://agentswap.co/docs/cli</loc>
-    <lastmod>2026-09-06</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/tools/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/tools/gas-fee-calculator</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/tools/slippage-calculator</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/tools/eth-unit-converter</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/guides/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/guides/claude-trading-bot</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/guides/agent-wallet</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/guides/agentic-trading</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/dex/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/dex/robinhood-chain</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/dex/base</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/dex/ethereum</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/dex/bnb-smart-chain</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/dex/arbitrum</loc>
+    <lastmod>2026-12-16</lastmod>
+    <priority>0.7</priority>
   </url>
 </urlset>

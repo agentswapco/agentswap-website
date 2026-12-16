@@ -14,5 +14,8 @@ jobs:
       - name: Build public artifact
         run: |
           node scripts/build.mjs
+      - name: Check pages and calculators
+        run: |
+          node --test tests/*.test.mjs
       - name: Refuse credential or private-file publication
         run: sh .security/scan.sh

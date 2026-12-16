@@ -1,0 +1,117 @@
+<!-- Wei, gwei and ETH converter with raw token units.
+     Exports: calculator or guide content and site navigation.
+     Dependencies: shared static CSS, js/tools/eth-unit-converter.js.  -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Convert between wei, gwei and ETH without rounding, and turn any token amount into raw base units using its decimals.">
+    <meta property="og:title" content="ETH Unit Converter: Wei, Gwei and Token Decimals | AgentSwap">
+    <meta property="og:description" content="Convert between wei, gwei and ETH without rounding, and turn any token amount into raw base units using its decimals.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://agentswap.co/tools/eth-unit-converter">
+    <title>ETH Unit Converter: Wei, Gwei and Token Decimals | AgentSwap</title>
+    <link rel="canonical" href="https://agentswap.co/tools/eth-unit-converter">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tools.css">
+    <script type="module" src="/js/tools/eth-unit-converter.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="site-shell">
+      <nav class="site-nav" aria-label="Main navigation">
+        <div class="site-nav-inner">
+          <a class="site-brand" href="/"><img src="/brand/mark.svg" width="24" height="24" alt=""> AgentSwap</a>
+          <a href="https://docs.agentswap.co/">docs</a>
+          <a href="/docs/api">api</a>
+          <a href="/docs/cli">cli &amp; mcp</a>
+          <a href="/docs/chains">chains</a>
+          <a href="/tools/">tools</a>
+          <a href="/guides/">guides</a>
+          <a href="/dex/">dex data</a>
+          <a class="text-green" href="https://app.agentswap.co/">launch app &rarr;</a>
+        </div>
+      </nav>
+      <main id="main" class="prose">
+        <div class="docs-path"><a href="/tools/">tools</a>/eth-unit-converter</div>
+        <h1 class="page-title"><span aria-hidden="true"># </span>ETH Unit Converter</h1>
+        <p class="lead">Convert between wei, gwei and ETH, or turn a token amount into the raw units that contracts and APIs use. Type in any field; no digit is rounded.</p>
+        <section class="block mb-8" aria-labelledby="eth-title">
+          <h2 class="block-title" id="eth-title">## Wei, gwei and ETH</h2>
+          <div class="tool-form" id="eth-units">
+            <div class="wide">
+              <label for="unit-eth">ETH</label>
+              <input id="unit-eth" inputmode="decimal" autocomplete="off" data-decimals="18" value="1">
+            </div>
+            <div>
+              <label for="unit-gwei">Gwei</label>
+              <input id="unit-gwei" inputmode="decimal" autocomplete="off" data-decimals="9" value="1000000000">
+            </div>
+            <div>
+              <label for="unit-wei">Wei</label>
+              <input id="unit-wei" inputmode="numeric" autocomplete="off" data-decimals="0" value="1000000000000000000">
+            </div>
+          </div>
+          <p id="eth-error" class="form-error" role="status"></p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Unit</th><th scope="col">In wei</th><th scope="col">In ETH</th><th scope="col">Used for</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Wei</th><td>1</td><td>0.000000000000000001</td><td>Contract calls and raw amounts</td></tr>
+                <tr><th scope="row">Gwei</th><td>1,000,000,000</td><td>0.000000001</td><td>Gas prices</td></tr>
+                <tr><th scope="row">ETH</th><td>1,000,000,000,000,000,000</td><td>1</td><td>Balances and prices</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="block mb-8" aria-labelledby="tokens">
+          <h2 class="block-title" id="tokens">## Token amount to raw units</h2>
+          <div class="tool-form" id="token-units">
+            <div>
+              <label for="token-amount">Token amount</label>
+              <input id="token-amount" inputmode="decimal" autocomplete="off" value="5">
+            </div>
+            <div>
+              <label for="token-decimals">Token decimals</label>
+              <input id="token-decimals" inputmode="numeric" autocomplete="off" value="6">
+            </div>
+            <div class="wide">
+              <label for="token-raw">Raw units</label>
+              <input id="token-raw" inputmode="numeric" autocomplete="off" value="5000000">
+            </div>
+          </div>
+          <p id="token-error" class="form-error" role="status"></p>
+        </section>
+        <section class="product-section" aria-labelledby="why">
+          <h2 id="why">Why raw units exist</h2>
+          <p>Smart contracts store whole numbers only. A token with 6 decimals stores 1 token as 1,000,000, and wallets add the decimal point for display.</p>
+          <p>A wrong number of decimals changes an amount by a factor of thousands or more. Read the <code>decimals</code> value from the token contract on the network you use. The same symbol can differ between networks.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Token</th><th scope="col">Network</th><th scope="col">Decimals</th><th scope="col">1 token in raw units</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">USDC</th><td>Ethereum, Base, Arbitrum One</td><td>6</td><td>1000000</td></tr>
+                <tr><th scope="row">USDC</th><td>BNB Smart Chain</td><td>18</td><td>1000000000000000000</td></tr>
+                <tr><th scope="row">WETH</th><td>Ethereum, Base, Arbitrum One</td><td>18</td><td>1000000000000000000</td></tr>
+                <tr><th scope="row">WBTC</th><td>Ethereum, Arbitrum One</td><td>8</td><td>100000000</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="product-section" aria-labelledby="gwei">
+          <h2 id="gwei">Gwei and gas prices</h2>
+          <p>Wallets show gas prices in gwei because the numbers in ETH would be hard to read. Multiply the gas price by the gas a transaction uses to get the fee, or let the <a href="/tools/gas-fee-calculator">gas fee calculator</a> do it at live prices.</p>
+        </section>
+        <section class="product-section" aria-labelledby="cli">
+          <h2 id="cli">Raw units in the AgentSwap CLI and API</h2>
+          <p>Every amount in the CLI is in raw units. This quotes 1 USDC for WETH on Base:</p>
+          <div class="block"><pre><code>agentswap quote --chainid 8453 --from USDC --to WETH --amount 1000000</code></pre></div>
+          <p><a href="/docs/cli">CLI setup &rarr;</a></p>
+        </section>
+      </main>
+      <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>
+    </div>
+  </body>
+</html>

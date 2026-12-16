@@ -27,13 +27,16 @@
           <a href="/docs/api">api</a>
           <a href="/docs/cli">cli &amp; mcp</a>
           <a href="/docs/chains">chains</a>
+          <a href="/tools/">tools</a>
+          <a href="/guides/">guides</a>
+          <a href="/dex/">dex data</a>
           <a class="text-green" href="https://app.agentswap.co/">launch app &rarr;</a>
         </div>
       </nav>
       <main id="main">
         <div class="docs-path">docs/cli</div>
         <h1 class="page-title"># CLI &amp; MCP</h1>
-        <p>Quotes, token discovery, delegated trades, intent orders, and policy inspection from your terminal or an MCP client.</p>
+        <p>Quotes, token discovery, delegated trades, intents, and policy inspection from your terminal or an MCP client.</p>
         <section class="block mb-8" aria-labelledby="install-title">
           <h2 class="block-title" id="install-title">## Install and connect</h2>
 <pre><code>curl -fsSL https://agentswap.co/install.sh | sh
@@ -70,9 +73,9 @@ agentswap batch-quote --chainid 42161 --amount 1000000 USDC/WETH</code></pre>
 agentswap intent list --chainid 8453 --owner 0xOwner
 agentswap intent status --chainid 8453 --id 0xIntentId
 agentswap policy --chainid 8453 --owner 0xOwner --agent 0xAgent</code></pre>
-          <p><code>intent place</code> prepares a Dutch order. <code>trade</code> prepares a delegated market swap. Both require the appropriate owner-granted policy; execution is forced to dry-run without <code>--allow-trade</code>.</p>
+          <p><code>intent place</code> prepares a Dutch intent. <code>trade</code> prepares a delegated market swap. Both require the appropriate owner-granted policy; execution is forced to dry-run without <code>--allow-trade</code>.</p>
           <p>With <code>--relay</code>, the agent signs using its own key and needs no trading funds or gas balance. Input comes from the owner's main wallet and proceeds return to it; relayers and solvers pay transaction gas. <code>--self-submit</code> requires gas in the submitting wallet.</p>
-          <p>Dry-runs may sign locally but never relay or broadcast. They still need a reachable RPC and a deployed proxy for contract checks. Set <code>--max-amount</code> before enabling execution.</p>
+          <p>Dry runs never sign, relay, or broadcast. They return an unsigned preview and still need a reachable RPC and a deployed proxy for contract checks. Set <code>--max-amount</code> before enabling execution.</p>
           <p><a href="https://docs.agentswap.co/cli/intents/">Intent signing and tracking &rarr;</a><br><a href="https://docs.agentswap.co/cli/trade/">Trade setup and execution controls &rarr;</a></p>
         </section>
         <section class="block mb-8" aria-labelledby="mcp-title">
@@ -86,8 +89,10 @@ agentswap policy --chainid 8453 --owner 0xOwner --agent 0xAgent</code></pre>
     }
   }
 }</code></pre>
-          <p>Tools: <code>quote</code>, <code>batch_quote</code>, <code>tokens</code>, <code>pools</code>, <code>trade</code>, <code>intent_place</code>, <code>intent_list</code>, <code>intent_status</code>, and <code>policy</code>.</p>
+          <p>Tools: <code>quote</code>, <code>batch_quote</code>, <code>tokens</code>, <code>pools</code>, <code>trade</code>, <code>intent_place</code>, <code>intent_list</code>, <code>intent_status</code>, <code>policy</code>, <code>portfolio</code>, <code>grant_link</code>, <code>batch_sell_plan</code>, <code>batch_sell_run</code>, and <code>batch_sell_report</code>. Only <code>trade</code>, <code>intent_place</code>, and <code>batch_sell_run</code> can sign.</p>
+          <p><code>trade</code> and <code>intent_place</code> need the agent's key, even for an unsigned preview: put <code>"--key-file", "/full/path/agent-signer.txt"</code> before <code>"mcp"</code>.</p>
           <p>The server uses the same credentials, trade opt-in, and amount caps as the CLI. Intent listing requires an owner or agent filter.</p>
+          <p><a href="/guides/claude-trading-bot">Connect Claude step by step &rarr;</a></p>
         </section>
         <p><a href="https://docs.agentswap.co/cli/commands/">Full command reference &rarr;</a> &nbsp; <a href="https://github.com/agentswapco/agentswap-cli">CLI source &rarr;</a></p>
       </main>

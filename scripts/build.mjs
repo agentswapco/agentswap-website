@@ -5,13 +5,14 @@ import { mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
+import { buildDexPages } from './dex/render.mjs';
 import { copyPublic } from './public-files.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = join(root, 'dist');
 const publicFiles = [
   'index.html', 'favicon.svg', 'robots.txt', 'sitemap.xml',
-  'brand', 'css', 'docs', 'js', '.well-known',
+  'brand', 'css', 'docs', 'guides', 'js', 'tools', '.well-known',
   'install.sh', '_headers', '_redirects', '404.html',
 ];
 
@@ -20,4 +21,5 @@ await mkdir(destination, { recursive: true });
 for (const file of publicFiles) {
   await copyPublic(join(root, file), join(destination, file));
 }
+await buildDexPages(destination);
 console.log('Built public website in dist/');

@@ -1,0 +1,494 @@
+{
+  "date": "2026-12-16",
+  "chains": [
+    {
+      "chainId": 1,
+      "pools": {
+        "total": 494780,
+        "concentrated": 12123,
+        "uniswapV4": 105845,
+        "infinity": 0,
+        "other": 376812
+      },
+      "venues": [
+        {
+          "name": "Aero CL",
+          "design": "concentrated"
+        },
+        {
+          "name": "Balancer",
+          "design": "weighted"
+        },
+        {
+          "name": "Crypto.com DeFi Swap",
+          "design": "product"
+        },
+        {
+          "name": "LFJ Liquidity Book",
+          "design": "bins"
+        },
+        {
+          "name": "Maverick V2",
+          "design": "bins"
+        },
+        {
+          "name": "PancakeSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "PancakeSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "ShibaSwap V1",
+          "design": "product"
+        },
+        {
+          "name": "SushiSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "SushiSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V2",
+          "design": "product"
+        },
+        {
+          "name": "Uniswap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V4",
+          "design": "singleton"
+        }
+      ],
+      "unnamedForks": 0
+    },
+    {
+      "chainId": 56,
+      "pools": {
+        "total": 994044,
+        "concentrated": 25627,
+        "uniswapV4": 44246,
+        "infinity": 7129,
+        "other": 917042
+      },
+      "venues": [
+        {
+          "name": "ApeSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "BabySwap V2",
+          "design": "product"
+        },
+        {
+          "name": "Biswap V2",
+          "design": "product"
+        },
+        {
+          "name": "Definix V2",
+          "design": "product"
+        },
+        {
+          "name": "Dinosaur Eggs V2",
+          "design": "product"
+        },
+        {
+          "name": "FstSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "Lista V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Maverick V2",
+          "design": "bins"
+        },
+        {
+          "name": "MDEX V2",
+          "design": "product"
+        },
+        {
+          "name": "Nomiswap V2",
+          "design": "product"
+        },
+        {
+          "name": "PancakeSwap Infinity CL",
+          "design": "singleton"
+        },
+        {
+          "name": "PancakeSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "PancakeSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "SheepDex V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "SquadSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "SushiSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "SushiSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "THENA (Algebra)",
+          "design": "concentrated"
+        },
+        {
+          "name": "Topaz Slipstream",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V2",
+          "design": "product"
+        },
+        {
+          "name": "Uniswap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V4",
+          "design": "singleton"
+        }
+      ],
+      "unnamedForks": 16
+    },
+    {
+      "chainId": 4663,
+      "pools": {
+        "total": 1127452,
+        "concentrated": 250003,
+        "uniswapV4": 752595,
+        "infinity": 0,
+        "other": 124854
+      },
+      "venues": [
+        {
+          "name": "AEON (Algebra)",
+          "design": "concentrated"
+        },
+        {
+          "name": "Aero CL",
+          "design": "concentrated"
+        },
+        {
+          "name": "CurrentX",
+          "design": "concentrated"
+        },
+        {
+          "name": "ElfomoFi",
+          "design": "oracle"
+        },
+        {
+          "name": "Giga DEX CL",
+          "design": "concentrated"
+        },
+        {
+          "name": "GIGA V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "PancakeSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "PancakeSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Ramses V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "RobinSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Sheriff (Algebra)",
+          "design": "concentrated"
+        },
+        {
+          "name": "SwapHood V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V2",
+          "design": "product"
+        },
+        {
+          "name": "Uniswap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V4",
+          "design": "singleton"
+        },
+        {
+          "name": "up V2",
+          "design": "mixed"
+        },
+        {
+          "name": "up V3",
+          "design": "concentrated"
+        }
+      ],
+      "unnamedForks": 0
+    },
+    {
+      "chainId": 8453,
+      "pools": {
+        "total": 1161404,
+        "concentrated": 46220,
+        "uniswapV4": 908204,
+        "infinity": 504,
+        "other": 206476
+      },
+      "venues": [
+        {
+          "name": "Aero CL",
+          "design": "concentrated"
+        },
+        {
+          "name": "Aero V2",
+          "design": "product"
+        },
+        {
+          "name": "Aerodrome Slipstream",
+          "design": "concentrated"
+        },
+        {
+          "name": "Aerodrome V2",
+          "design": "mixed"
+        },
+        {
+          "name": "Alien Base V2",
+          "design": "product"
+        },
+        {
+          "name": "Alien Base V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Balancer",
+          "design": "weighted"
+        },
+        {
+          "name": "BaseSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "BaseSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Curve",
+          "design": "curve"
+        },
+        {
+          "name": "DackieSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Hydrex (Algebra)",
+          "design": "concentrated"
+        },
+        {
+          "name": "Kinetix V2",
+          "design": "product"
+        },
+        {
+          "name": "MantaAMM",
+          "design": "oracle"
+        },
+        {
+          "name": "Maverick V2",
+          "design": "bins"
+        },
+        {
+          "name": "PancakeSwap Infinity CL",
+          "design": "singleton"
+        },
+        {
+          "name": "PancakeSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "PancakeSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "QuickSwap V4 (Algebra)",
+          "design": "concentrated"
+        },
+        {
+          "name": "RocketSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "Scale V2",
+          "design": "mixed"
+        },
+        {
+          "name": "SharkSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "Solidly V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "SushiSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "SushiSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "SwapBased V2",
+          "design": "product"
+        },
+        {
+          "name": "SwapBased V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "SynthSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "Tessera",
+          "design": "oracle"
+        },
+        {
+          "name": "Uniswap V2",
+          "design": "product"
+        },
+        {
+          "name": "Uniswap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V4",
+          "design": "singleton"
+        },
+        {
+          "name": "Wasabi PropSwap",
+          "design": "oracle"
+        },
+        {
+          "name": "WindSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "WOOFi",
+          "design": "oracle"
+        }
+      ],
+      "unnamedForks": 1
+    },
+    {
+      "chainId": 42161,
+      "pools": {
+        "total": 17105,
+        "concentrated": 4617,
+        "uniswapV4": 9315,
+        "infinity": 0,
+        "other": 3173
+      },
+      "venues": [
+        {
+          "name": "Balancer",
+          "design": "weighted"
+        },
+        {
+          "name": "Camelot V2",
+          "design": "mixed"
+        },
+        {
+          "name": "Camelot V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Camelot V4 (Algebra)",
+          "design": "concentrated"
+        },
+        {
+          "name": "Chronos V2",
+          "design": "mixed"
+        },
+        {
+          "name": "Curve",
+          "design": "curve"
+        },
+        {
+          "name": "DeltaSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "LFJ Liquidity Book",
+          "design": "bins"
+        },
+        {
+          "name": "Maverick V2",
+          "design": "bins"
+        },
+        {
+          "name": "PancakeSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "PancakeSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Ramses CL",
+          "design": "concentrated"
+        },
+        {
+          "name": "SushiSwap V2",
+          "design": "product"
+        },
+        {
+          "name": "SushiSwap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V2",
+          "design": "product"
+        },
+        {
+          "name": "Uniswap V3",
+          "design": "concentrated"
+        },
+        {
+          "name": "Uniswap V4",
+          "design": "singleton"
+        },
+        {
+          "name": "WOOFi",
+          "design": "oracle"
+        },
+        {
+          "name": "Zyberswap V3 (Algebra)",
+          "design": "concentrated"
+        }
+      ],
+      "unnamedForks": 0
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+<!-- Guide: agentic trading defined, compared with bots, with risks and controls.
+     Exports: calculator or guide content and site navigation.
+     Dependencies: shared static CSS, User Proxy documentation.  -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Agentic trading lets an AI agent decide and place trades within limits you set. How it differs from a trading bot, the main risks, and the controls that matter.">
+    <meta property="og:title" content="What Is Agentic Trading? How AI Agents Trade Crypto | AgentSwap">
+    <meta property="og:description" content="Agentic trading lets an AI agent decide and place trades within limits you set. How it differs from a trading bot, the main risks, and the controls that matter.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://agentswap.co/guides/agentic-trading">
+    <title>What Is Agentic Trading? How AI Agents Trade Crypto | AgentSwap</title>
+    <link rel="canonical" href="https://agentswap.co/guides/agentic-trading">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tools.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="site-shell">
+      <nav class="site-nav" aria-label="Main navigation">
+        <div class="site-nav-inner">
+          <a class="site-brand" href="/"><img src="/brand/mark.svg" width="24" height="24" alt=""> AgentSwap</a>
+          <a href="https://docs.agentswap.co/">docs</a>
+          <a href="/docs/api">api</a>
+          <a href="/docs/cli">cli &amp; mcp</a>
+          <a href="/docs/chains">chains</a>
+          <a href="/tools/">tools</a>
+          <a href="/guides/">guides</a>
+          <a href="/dex/">dex data</a>
+          <a class="text-green" href="https://app.agentswap.co/">launch app &rarr;</a>
+        </div>
+      </nav>
+      <main id="main" class="prose">
+        <div class="docs-path"><a href="/guides/">guides</a>/agentic-trading</div>
+        <h1 class="page-title"><span aria-hidden="true"># </span>What Is Agentic Trading?</h1>
+        <p class="lead">Agentic trading means an AI agent decides what to trade and places the trade itself, within limits a person has set. You give it a goal and a budget instead of a fixed list of rules.</p>
+        <section class="block mb-8" aria-labelledby="compare">
+          <h2 class="block-title" id="compare">## How it differs from a trading bot</h2>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Approach</th><th scope="col">Who decides</th><th scope="col">Who places the trade</th><th scope="col">Handles new situations</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Manual trading</th><td>You</td><td>You</td><td>Yes</td></tr>
+                <tr><th scope="row">AI assistant</th><td>You, with suggestions</td><td>You</td><td>Yes</td></tr>
+                <tr><th scope="row">Rule-based bot</th><td>Rules you wrote</td><td>The bot</td><td>Only those the rules cover</td></tr>
+                <tr><th scope="row">Agentic trading</th><td>The AI agent</td><td>The AI agent</td><td>Yes, but not always correctly</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+          <p>A rule-based bot does the same thing every time, which makes it testable. An agent can read news, compare options and change its plan, but the same question can get two different answers. That is why the limits have to sit outside the agent.</p>
+        <section class="product-section" aria-labelledby="loop">
+          <h2 id="loop">How an agent trades on-chain</h2>
+          <ol>
+            <li><strong>Read.</strong> The agent collects prices, balances and its remaining budget.</li>
+            <li><strong>Decide.</strong> It compares the data with the goal you gave it. Often the right answer is to do nothing.</li>
+            <li><strong>Sign.</strong> It signs a swap or an intent with its own key, including the lowest output it accepts.</li>
+            <li><strong>Check.</strong> A contract compares the signed trade with your limits and rejects anything outside them.</li>
+            <li><strong>Settle.</strong> The trade executes and the output goes to your wallet.</li>
+          </ol>
+          <p>On AgentSwap the fourth step is a contract you own, so the check does not depend on the AI model or on any server.</p>
+        </section>
+        <section class="product-section" aria-labelledby="levels">
+          <h2 id="levels">Three levels of autonomy</h2>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Level</th><th scope="col">The agent can</th><th scope="col">Good for</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Read-only</th><td>Quote, compare and report</td><td>Learning what the agent does</td></tr>
+                <tr><th scope="row">Preview</th><td>Prepare a trade that nobody has signed</td><td>Checking its judgment without risk</td></tr>
+                <tr><th scope="row">Capped live trading</th><td>Sign trades within your limits</td><td>Small, repeated tasks</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="product-section" aria-labelledby="risks">
+          <h2 id="risks">What can go wrong</h2>
+          <ul>
+            <li><strong>A confident mistake.</strong> The agent can misread a price, a token or your goal.</li>
+            <li><strong>Hidden instructions.</strong> Text the agent reads, such as a web page, can try to make it trade.</li>
+            <li><strong>Copycat tokens.</strong> A symbol is not unique. Allow tokens by address.</li>
+            <li><strong>Costs that add up.</strong> Frequent small trades can lose more to fees and <a href="/tools/slippage-calculator">slippage</a> than they earn. Check the <a href="/tools/gas-fee-calculator">gas fee</a> first.</li>
+            <li><strong>A stolen key.</strong> What a thief can do depends on the <a href="/guides/agent-wallet">type of agent wallet</a>.</li>
+          </ul>
+        </section>
+        <section class="product-section" aria-labelledby="controls">
+          <h2 id="controls">Controls worth having</h2>
+          <ul>
+            <li>A spending cap per token and period, enforced on-chain.</li>
+            <li>A short list of allowed tokens.</li>
+            <li>An expiry date on the permission.</li>
+            <li>A minimum output on every trade.</li>
+            <li>Proceeds that can only go to your wallet. This does not protect the price, so the cap still matters most.</li>
+            <li>A way to revoke access without the agent's help.</li>
+          </ul>
+          <p>None of these make a strategy profitable. They decide how much a bad one can cost.</p>
+        </section>
+        <section class="product-section" aria-labelledby="start">
+          <h2 id="start">How to start</h2>
+          <p>Begin with read-only access and look at the agent's reasoning for a while. Move to previews, then to one small live trade.</p>
+          <p><a href="/guides/claude-trading-bot">Connect Claude to swap quotes and previews &rarr;</a><br><a href="https://app.agentswap.co/agents">Set limits for an agent in the app &rarr;</a></p>
+        </section>
+      </main>
+      <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>
+    </div>
+  </body>
+</html>

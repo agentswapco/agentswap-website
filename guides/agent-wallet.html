@@ -1,0 +1,118 @@
+<!-- Guide: agent wallet models compared by custody, limits and key compromise.
+     Exports: calculator or guide content and site navigation.
+     Dependencies: shared static CSS, User Proxy documentation.  -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Compare funded wallets, hosted wallet APIs, session keys and on-chain permissions for AI agents: who holds the funds and what a stolen key can do.">
+    <meta property="og:title" content="AI Agent Wallet: 4 Ways to Let an Agent Spend Crypto | AgentSwap">
+    <meta property="og:description" content="Compare funded wallets, hosted wallet APIs, session keys and on-chain permissions for AI agents: who holds the funds and what a stolen key can do.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://agentswap.co/guides/agent-wallet">
+    <title>AI Agent Wallet: 4 Ways to Let an Agent Spend Crypto | AgentSwap</title>
+    <link rel="canonical" href="https://agentswap.co/guides/agent-wallet">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tools.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="site-shell">
+      <nav class="site-nav" aria-label="Main navigation">
+        <div class="site-nav-inner">
+          <a class="site-brand" href="/"><img src="/brand/mark.svg" width="24" height="24" alt=""> AgentSwap</a>
+          <a href="https://docs.agentswap.co/">docs</a>
+          <a href="/docs/api">api</a>
+          <a href="/docs/cli">cli &amp; mcp</a>
+          <a href="/docs/chains">chains</a>
+          <a href="/tools/">tools</a>
+          <a href="/guides/">guides</a>
+          <a href="/dex/">dex data</a>
+          <a class="text-green" href="https://app.agentswap.co/">launch app &rarr;</a>
+        </div>
+      </nav>
+      <main id="main" class="prose">
+        <div class="docs-path"><a href="/guides/">guides</a>/agent-wallet</div>
+        <h1 class="page-title"><span aria-hidden="true"># </span>AI Agent Wallets: Four Ways to Let an Agent Spend</h1>
+        <p class="lead">An agent wallet lets an AI agent sign transactions without asking you each time. The choice that matters is where the money sits, and what happens if the agent's key is stolen or the agent makes a mistake.</p>
+        <section class="block mb-8" aria-labelledby="compare">
+          <h2 class="block-title" id="compare">## The four models</h2>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Model</th><th scope="col">Where funds sit</th><th scope="col">Who checks the limits</th><th scope="col">What a stolen key can do</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Funded wallet</th><td>In the agent's own wallet</td><td>Nobody</td><td>Take everything in that wallet</td></tr>
+                <tr><th scope="row">Hosted wallet API</th><td>In a wallet run by a provider</td><td>The provider, before it signs</td><td>Whatever the provider's rules allow</td></tr>
+                <tr><th scope="row">Smart account with a session key</th><td>In a smart contract account</td><td>The account contract</td><td>Whatever the session key's rules allow</td></tr>
+                <tr><th scope="row">Permission on your own wallet</th><td>In your main wallet</td><td>A contract you own</td><td>Trade away tokens you approved to the contract. A cap applies per period</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="product-section" aria-labelledby="funded">
+          <h2 id="funded">Funded wallet</h2>
+          <p>The agent gets its own private key and a balance. It is quick to set up and works with any app. The only limit is how much you deposit, so treat the balance as money you can lose.</p>
+          <p><strong>Good for:</strong> small payments, such as an agent that pays for API calls.</p>
+        </section>
+        <section class="product-section" aria-labelledby="hosted">
+          <h2 id="hosted">Hosted wallet API</h2>
+          <p>A provider creates the wallet, protects the key and signs when the agent calls its API. Spending rules run on the provider's servers.</p>
+          <p><strong>Good for:</strong> products that manage wallets for many users. You depend on the provider being online and applying the rules correctly.</p>
+        </section>
+        <section class="product-section" aria-labelledby="session">
+          <h2 id="session">Smart account with a session key</h2>
+          <p>Funds move into a smart contract account. You register a second key for the agent with limits, such as which contracts it can call and until when. The contract checks every transaction.</p>
+          <p><strong>Good for:</strong> agents that use many different apps. Funds have to live in the smart account, and the rules are only as tight as you write them.</p>
+        </section>
+        <section class="product-section" aria-labelledby="permission">
+          <h2 id="permission">Permission on your own wallet</h2>
+          <p>Your funds stay in your main wallet. You approve tokens to a contract that you own, and record what the agent may do. The agent signs a trade, the contract checks it, pulls the input from your wallet, and returns the output to your wallet.</p>
+          <p>AgentSwap works this way. The contract is called User Proxy, and the agent's key never holds trading funds. With relayed intents the agent needs no gas either.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">You set</th><th scope="col">Effect</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Allowed tokens</th><td>The agent can only trade between tokens on the list</td></tr>
+                <tr><th scope="row">Cap per token and period</th><td>Spending above the cap reverts. The cap refills each period</td></tr>
+                <tr><th scope="row">Allowed actions</th><td>Swaps, intents, or both</td></tr>
+                <tr><th scope="row">Expiry</th><td>The permission ends by itself</td></tr>
+                <tr><th scope="row">Revoke</th><td>One transaction cancels the permission and every unused signature on that chain. Token approvals stay until you remove them</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Good for:</strong> agents whose job is trading. You do not deposit anything, and tokens you have not approved to the contract stay out of reach.</p>
+          <p><strong>The remaining risk:</strong> the contract does not check the price, so a thief with the agent's key can trade your tokens away for almost nothing. The cap refills every period, so this can repeat until the permission expires or you revoke it. Set the cap to a loss you can accept, and approve only the amounts the agent needs.</p>
+        </section>
+        <section class="product-section" aria-labelledby="choose">
+          <h2 id="choose">Which one to choose</h2>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">The agent needs to</th><th scope="col">Consider</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Pay for services or send tokens to others</th><td>A funded wallet with a small balance</td></tr>
+                <tr><th scope="row">Run inside a product with many users</th><td>A hosted wallet API</td></tr>
+                <tr><th scope="row">Call many different contracts</th><td>A smart account with a session key</td></tr>
+                <tr><th scope="row">Swap tokens for you</th><td>A permission on your own wallet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="product-section" aria-labelledby="checklist">
+          <h2 id="checklist">Checklist before you give an agent access</h2>
+          <ol>
+            <li>Create a new key for the agent. Never share your main wallet's key or recovery phrase.</li>
+            <li>List only the tokens the agent needs.</li>
+            <li>Set the cap to the most you accept losing in one period, and approve only the tokens and amounts the agent needs.</li>
+            <li>Pick a short expiry. Renewing is easy.</li>
+            <li>Run unsigned previews first, then one small live trade.</li>
+            <li>Know how to revoke access before you need to.</li>
+          </ol>
+          <p><a href="https://app.agentswap.co/agents">Authorize an agent in the app &rarr;</a><br><a href="/guides/claude-trading-bot">Connect Claude step by step &rarr;</a><br><a href="https://docs.agentswap.co/proxy/agent-delegation/">How the permission works on-chain &rarr;</a></p>
+        </section>
+      </main>
+      <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>
+    </div>
+  </body>
+</html>

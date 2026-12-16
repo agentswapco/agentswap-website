@@ -1,0 +1,153 @@
+<!-- Slippage calculator: minimum received, realised slippage and basis points.
+     Exports: calculator or guide content and site navigation.
+     Dependencies: shared static CSS, js/tools/slippage-calculator.js.  -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Calculate the minimum you receive at a slippage tolerance, measure the slippage on a past swap, and convert basis points to percent.">
+    <meta property="og:title" content="Slippage Calculator: Minimum Received and BPS to % | AgentSwap">
+    <meta property="og:description" content="Calculate the minimum you receive at a slippage tolerance, measure the slippage on a past swap, and convert basis points to percent.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://agentswap.co/tools/slippage-calculator">
+    <title>Slippage Calculator: Minimum Received and BPS to % | AgentSwap</title>
+    <link rel="canonical" href="https://agentswap.co/tools/slippage-calculator">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tools.css">
+    <script type="module" src="/js/tools/slippage-calculator.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="site-shell">
+      <nav class="site-nav" aria-label="Main navigation">
+        <div class="site-nav-inner">
+          <a class="site-brand" href="/"><img src="/brand/mark.svg" width="24" height="24" alt=""> AgentSwap</a>
+          <a href="https://docs.agentswap.co/">docs</a>
+          <a href="/docs/api">api</a>
+          <a href="/docs/cli">cli &amp; mcp</a>
+          <a href="/docs/chains">chains</a>
+          <a href="/tools/">tools</a>
+          <a href="/guides/">guides</a>
+          <a href="/dex/">dex data</a>
+          <a class="text-green" href="https://app.agentswap.co/">launch app &rarr;</a>
+        </div>
+      </nav>
+      <main id="main" class="prose">
+        <div class="docs-path"><a href="/tools/">tools</a>/slippage-calculator</div>
+        <h1 class="page-title"><span aria-hidden="true"># </span>Slippage Calculator</h1>
+        <p class="lead">Find the least you can receive from a swap, measure the slippage on a past trade, and convert basis points to percent.</p>
+        <section class="block mb-8" aria-labelledby="minimum-title">
+          <h2 class="block-title" id="minimum-title">## Minimum received</h2>
+          <div class="tool-form">
+            <div>
+              <label for="expected">Quoted output (tokens)</label>
+              <input id="expected" inputmode="decimal" autocomplete="off" value="1000">
+            </div>
+            <div>
+              <label for="price">Token price in USD (optional)</label>
+              <input id="price" inputmode="decimal" autocomplete="off" >
+            </div>
+            <div class="wide">
+              <label for="tolerance">Slippage tolerance (%)</label>
+              <input id="tolerance" inputmode="decimal" autocomplete="off" value="0.5">
+              <div class="presets" role="group" aria-label="Common tolerances">
+                <button type="button" data-tolerance="0.1">0.1%</button>
+                <button type="button" data-tolerance="0.5">0.5%</button>
+                <button type="button" data-tolerance="1">1%</button>
+                <button type="button" data-tolerance="3">3%</button>
+              </div>
+            </div>
+          </div>
+          <p id="minimum-error" class="form-error" role="status"></p>
+          <dl class="result" aria-live="polite">
+            <div class="main"><dt>Minimum received</dt><dd id="minimum">995</dd></div>
+            <div><dt>Most you can lose to slippage (tokens)</dt><dd id="shortfall">5</dd></div>
+            <div><dt>Most you can lose to slippage (USD)</dt><dd id="shortfall-usd">—</dd></div>
+          </dl>
+        </section>
+        <section class="block mb-8" aria-labelledby="realised-title">
+          <h2 class="block-title" id="realised-title">## Slippage on a past trade</h2>
+          <div class="tool-form">
+            <div>
+              <label for="quoted">Quoted output</label>
+              <input id="quoted" inputmode="decimal" autocomplete="off" value="1000">
+            </div>
+            <div>
+              <label for="received">Amount received</label>
+              <input id="received" inputmode="decimal" autocomplete="off" value="992">
+            </div>
+          </div>
+          <p id="realised-error" class="form-error" role="status"></p>
+          <dl class="result" aria-live="polite">
+            <div class="main"><dt>Slippage</dt><dd id="realised">0.8% (80 bps)</dd></div>
+          </dl>
+        </section>
+        <section class="block mb-8" aria-labelledby="bps-title">
+          <h2 class="block-title" id="bps-title">## Basis points to percent</h2>
+          <p>One basis point (bp, plural bps) is one hundredth of a percent. Divide basis points by 100 to get percent.</p>
+          <div class="tool-form">
+            <div>
+              <label for="bps">Basis points</label>
+              <input id="bps" inputmode="decimal" autocomplete="off" value="50">
+            </div>
+            <div>
+              <label for="percent">Percent</label>
+              <input id="percent" inputmode="decimal" autocomplete="off" value="0.5">
+            </div>
+          </div>
+          <p id="bps-error" class="form-error" role="status"></p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Basis points</th><th scope="col" class="num">Percent</th><th scope="col" class="num">On a $10,000 trade</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">1</th><td class="num">0.01%</td><td class="num">$1</td></tr>
+                <tr><th scope="row">5</th><td class="num">0.05%</td><td class="num">$5</td></tr>
+                <tr><th scope="row">10</th><td class="num">0.1%</td><td class="num">$10</td></tr>
+                <tr><th scope="row">25</th><td class="num">0.25%</td><td class="num">$25</td></tr>
+                <tr><th scope="row">50</th><td class="num">0.5%</td><td class="num">$50</td></tr>
+                <tr><th scope="row">100</th><td class="num">1%</td><td class="num">$100</td></tr>
+                <tr><th scope="row">300</th><td class="num">3%</td><td class="num">$300</td></tr>
+                <tr><th scope="row">500</th><td class="num">5%</td><td class="num">$500</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="product-section" aria-labelledby="what">
+          <h2 id="what">What is slippage in crypto?</h2>
+          <p>Slippage is the difference between the price you were quoted and the price you got. On a decentralized exchange, other trades can land between your quote and your own transaction and move the price.</p>
+          <p>Slippage tolerance is the limit you set. If the swap would return less than the minimum, the transaction reverts and you keep your tokens. You still pay gas for the failed attempt.</p>
+          <p>Minimum received = quoted output &times; (1 &minus; tolerance &divide; 100).</p>
+        </section>
+        <section class="product-section" aria-labelledby="impact">
+          <h2 id="impact">Slippage and price impact are different</h2>
+          <p><strong>Price impact</strong> is the effect of your own trade on the pool. It is known when you get the quote, and it grows with the size of the trade compared to the pool.</p>
+          <p><strong>Slippage</strong> is what changes after the quote. A higher tolerance does not fix a large price impact. A smaller trade, or a route through deeper pools, does.</p>
+        </section>
+        <section class="product-section" aria-labelledby="choose">
+          <h2 id="choose">How to choose a tolerance</h2>
+          <p>These are common starting points, not rules. Start low and raise the limit only if the swap keeps failing.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Pair</th><th scope="col">Starting point</th><th scope="col">Why</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Two stablecoins</th><td>0.1%</td><td>The price barely moves</td></tr>
+                <tr><th scope="row">Major tokens</th><td>0.5%</td><td>Deep pools, normal price movement</td></tr>
+                <tr><th scope="row">Small or new tokens</th><td>1% to 3%</td><td>Thin pools move quickly</td></tr>
+                <tr><th scope="row">Tokens with a transfer fee</th><td>Above the fee</td><td>The fee reduces what arrives</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>A high tolerance is a cost, not a convenience. Bots can see a pending swap and trade around it so that you receive close to your minimum.</p>
+        </section>
+        <section class="product-section" aria-labelledby="agents">
+          <h2 id="agents">Slippage limits for AI agents</h2>
+          <p>An agent needs a firm floor, because nobody reviews each trade. In the AgentSwap CLI a live trade is refused without <code>--min-out</code>, the smallest output the agent accepts in raw token units. The <a href="/tools/eth-unit-converter#tokens">unit converter</a> turns a token amount into raw units.</p>
+          <p><a href="/guides/claude-trading-bot">Set up a Claude trading agent with limits &rarr;</a></p>
+        </section>
+      </main>
+      <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>
+    </div>
+  </body>
+</html>

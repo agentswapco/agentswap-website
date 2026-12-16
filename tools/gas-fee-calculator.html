@@ -1,0 +1,159 @@
+<!-- Gas fee calculator with live gas prices and a comparison of nine networks.
+     Exports: calculator or guide content and site navigation.
+     Dependencies: shared static CSS, js/tools/gas-calculator.js.  -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Calculate the gas fee for a transfer, approval or swap in native token and US dollars, with live gas prices on Ethereum, Base, BNB Smart Chain and six more.">
+    <meta property="og:title" content="Gas Fee Calculator for Ethereum, Base, BNB and L2s | AgentSwap">
+    <meta property="og:description" content="Calculate the gas fee for a transfer, approval or swap in native token and US dollars, with live gas prices on Ethereum, Base, BNB Smart Chain and six more.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://agentswap.co/tools/gas-fee-calculator">
+    <title>Gas Fee Calculator for Ethereum, Base, BNB and L2s | AgentSwap</title>
+    <link rel="canonical" href="https://agentswap.co/tools/gas-fee-calculator">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tools.css">
+    <script type="module" src="/js/tools/gas-calculator.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="site-shell">
+      <nav class="site-nav" aria-label="Main navigation">
+        <div class="site-nav-inner">
+          <a class="site-brand" href="/"><img src="/brand/mark.svg" width="24" height="24" alt=""> AgentSwap</a>
+          <a href="https://docs.agentswap.co/">docs</a>
+          <a href="/docs/api">api</a>
+          <a href="/docs/cli">cli &amp; mcp</a>
+          <a href="/docs/chains">chains</a>
+          <a href="/tools/">tools</a>
+          <a href="/guides/">guides</a>
+          <a href="/dex/">dex data</a>
+          <a class="text-green" href="https://app.agentswap.co/">launch app &rarr;</a>
+        </div>
+      </nav>
+      <main id="main" class="prose">
+        <div class="docs-path"><a href="/tools/">tools</a>/gas-fee-calculator</div>
+        <h1 class="page-title"><span aria-hidden="true"># </span>Gas Fee Calculator</h1>
+        <p class="lead">See what a transaction costs before you sign it. Gas prices load live from each network, and you can change every field.</p>
+        <section class="block mb-8" aria-labelledby="calculator">
+          <h2 class="block-title" id="calculator">## Calculate a fee</h2>
+          <form id="gas-form" class="tool-form">
+            <div>
+              <label for="network">Network</label>
+              <select id="network">
+                <option value="1">Ethereum</option>
+                <option value="8453">Base</option>
+                <option value="42161">Arbitrum One</option>
+                <option value="10">Optimism</option>
+                <option value="4663">Robinhood Chain</option>
+                <option value="56">BNB Smart Chain</option>
+                <option value="137">Polygon</option>
+                <option value="43114">Avalanche</option>
+                <option value="5042">Arc</option>
+              </select>
+            </div>
+            <div>
+              <label for="tx-type">Transaction</label>
+              <select id="tx-type">
+                <option value="21000">Send the native token</option>
+                <option value="65000">Send an ERC-20 token</option>
+                <option value="50000">Approve a token</option>
+                <option value="150000">Swap through one pool</option>
+                <option value="350000">Swap through several pools</option>
+                <option value="custom">Custom gas amount</option>
+              </select>
+            </div>
+            <div>
+              <label for="gas-units">Gas units</label>
+              <input id="gas-units" inputmode="decimal" autocomplete="off" value="21000">
+            </div>
+            <div>
+              <label for="gas-price">Gas price (gwei)</label>
+              <input id="gas-price" inputmode="decimal" autocomplete="off">
+            </div>
+            <div>
+              <label for="token-price" id="token-price-label">ETH price (USD)</label>
+              <input id="token-price" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="tool-actions wide">
+              <button type="button" id="refresh">Reload live prices</button>
+              <span id="live-status" class="text-dim" role="status">Enter a gas price and a token price to get a result.</span>
+            </div>
+          </form>
+          <p id="gas-error" class="form-error" role="status"></p>
+          <dl class="result" aria-live="polite">
+            <div class="main"><dt>Estimated fee</dt><dd id="fee-usd">—</dd></div>
+            <div><dt>In the native token</dt><dd id="fee-native">—</dd></div>
+          </dl>
+          <p id="network-note" class="hint"></p>
+        </section>
+        <section class="block mb-8" aria-labelledby="compare">
+          <h2 class="block-title" id="compare">## The same transaction on nine networks</h2>
+          <p>Uses the gas units entered above and each network's live gas price.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Network</th><th scope="col" class="num">Fee (USD)</th><th scope="col" class="num">Fee</th><th scope="col" class="num">Gas price (gwei)</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Ethereum</th><td class="num"><span id="usd-1">—</span></td><td class="num"><span id="native-1">—</span></td><td class="num"><span id="gwei-1">—</span></td></tr>
+                <tr><th scope="row">Base</th><td class="num"><span id="usd-8453">—</span></td><td class="num"><span id="native-8453">—</span></td><td class="num"><span id="gwei-8453">—</span></td></tr>
+                <tr><th scope="row">Arbitrum One</th><td class="num"><span id="usd-42161">—</span></td><td class="num"><span id="native-42161">—</span></td><td class="num"><span id="gwei-42161">—</span></td></tr>
+                <tr><th scope="row">Optimism</th><td class="num"><span id="usd-10">—</span></td><td class="num"><span id="native-10">—</span></td><td class="num"><span id="gwei-10">—</span></td></tr>
+                <tr><th scope="row">Robinhood Chain</th><td class="num"><span id="usd-4663">—</span></td><td class="num"><span id="native-4663">—</span></td><td class="num"><span id="gwei-4663">—</span></td></tr>
+                <tr><th scope="row">BNB Smart Chain</th><td class="num"><span id="usd-56">—</span></td><td class="num"><span id="native-56">—</span></td><td class="num"><span id="gwei-56">—</span></td></tr>
+                <tr><th scope="row">Polygon</th><td class="num"><span id="usd-137">—</span></td><td class="num"><span id="native-137">—</span></td><td class="num"><span id="gwei-137">—</span></td></tr>
+                <tr><th scope="row">Avalanche</th><td class="num"><span id="usd-43114">—</span></td><td class="num"><span id="native-43114">—</span></td><td class="num"><span id="gwei-43114">—</span></td></tr>
+                <tr><th scope="row">Arc</th><td class="num"><span id="usd-5042">—</span></td><td class="num"><span id="native-5042">—</span></td><td class="num"><span id="gwei-5042">—</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <noscript><p>Live prices need JavaScript. The formula below works with any gas price you find in your wallet or a block explorer.</p></noscript>
+        </section>
+        <section class="product-section" aria-labelledby="formula">
+          <h2 id="formula">How a gas fee is calculated</h2>
+          <p>Fee = gas units &times; gas price. One gwei is a billionth of an ETH, so divide by 1,000,000,000 to get the fee in ETH.</p>
+          <p>Example: sending ETH uses 21,000 gas. At 2 gwei that is 42,000 gwei, or 0.000042 ETH. With ETH at $3,000, the fee is about $0.13.</p>
+          <p>Need to convert between the units? Use the <a href="/tools/eth-unit-converter">wei, gwei and ETH converter</a>.</p>
+        </section>
+        <section class="product-section" aria-labelledby="typical">
+          <h2 id="typical">Typical gas by transaction</h2>
+          <p>Sending the native token from one ordinary wallet to another always uses 21,000 gas on Ethereum. The other figures are typical sizes: the exact amount depends on the token and the route, and your wallet shows its own estimate before you sign.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Transaction</th><th scope="col" class="num">Gas units</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Send the native token</th><td class="num">21,000</td></tr>
+                <tr><th scope="row">Approve a token</th><td class="num">about 50,000</td></tr>
+                <tr><th scope="row">Send an ERC-20 token</th><td class="num">about 65,000</td></tr>
+                <tr><th scope="row">Swap through one pool</th><td class="num">about 150,000</td></tr>
+                <tr><th scope="row">Swap through several pools</th><td class="num">350,000 or more</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="product-section" aria-labelledby="differences">
+          <h2 id="differences">Why the final fee can differ</h2>
+          <ul>
+            <li><strong>The gas price moves.</strong> It can change between the estimate and the block that includes your transaction.</li>
+            <li><strong>Layer 2 networks also pay for data.</strong> Base and Optimism add a separate data fee. Arbitrum One and Robinhood Chain charge it as extra gas units.</li>
+            <li><strong>Failed transactions still cost gas.</strong> A swap that reverts returns your tokens, not the fee.</li>
+          </ul>
+        </section>
+        <section class="product-section" aria-labelledby="save">
+          <h2 id="save">How to spend less on gas</h2>
+          <ul>
+            <li>Compare networks in the table above. The same swap can cost far less on a layer 2.</li>
+            <li>Watch the number of pools in a route. On a small trade, an extra pool can cost more gas than the better price is worth.</li>
+            <li>Avoid reverts by setting a realistic <a href="/tools/slippage-calculator">slippage limit</a>.</li>
+            <li>Use a signed intent. A solver that fills an AgentSwap intent pays the gas for that transaction. Token approvals and permission changes still cost gas.</li>
+          </ul>
+          <p><a href="https://app.agentswap.co/">Compare swap routes in the app &rarr;</a></p>
+        </section>
+        <p class="byline">Gas prices come from each network's public RPC. Token prices come from the AgentSwap price service; Arc uses USDC for gas, counted as one dollar.</p>
+      </main>
+      <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>
+    </div>
+  </body>
+</html>
