@@ -3,11 +3,11 @@
     "path": "docs/api.html",
     "rule": "generic-api-key",
     "lines": [
-      55
+      58
     ],
-    "sha256": "95007d685e1fd9c459881231ae34f708b0ba93ac94f37d3d34924d308ccd3487",
+    "sha256": "8bdd70a9cd70027345ae98fe4382c849924eeee27ecf40a12a3ec10e08705579",
     "reason": "Reviewed public EVM token addresses in API documentation example. Exact artifact bytes only; changes require another review.",
-    "reviewed": "2026-09-14",
+    "reviewed": "2026-12-16",
     "findings": 1
   }
 ]
