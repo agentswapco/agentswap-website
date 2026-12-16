@@ -1,0 +1,64 @@
+/* Checks which copy of a DEX data page visitors get: the daily one of this release or the built one.
+ * Dependencies: functions/dex/[[path]].js, the built site in dist/. */
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import test from 'node:test';
+
+import { fileOf, onRequestGet } from '../functions/dex/[[path]].js';
+
+const dist = new URL('../dist/', import.meta.url);
+
+/** @param {Record<string, string>} stored @param {string} [release] */
+function site(stored, release = 'abc') {
+  const reads = [];
+  return {
+    reads,
+    env: {
+      ASSETS: { fetch: async (input) => {
+        const { pathname } = new URL(input.url ?? input);
+        return new Response(pathname === '/dex/release.json' ? JSON.stringify({ release }) : `built ${pathname}`);
+      } },
+      DEX_PAGES: { get: async (key) => {
+        reads.push(key);
+        if (stored[key] === 'broken') throw new Error('storage is down');
+        return stored[key] ? { body: new Response(stored[key]).body, httpEtag: '"tag"' } : null;
+      } },
+    },
+  };
+}
+const open = (env, path, headers = {}) => onRequestGet({ request: new Request(`https://example.com${path}`, { headers }), env });
+
+test('every built data page has a daily copy address and nothing else does', async () => {
+  const built = (await readdir(new URL('dex/', dist))).filter((name) => name !== 'release.json').map((name) => `dex/${name}`);
+  const paths = built.map((name) => `/${name}`.replace(/index\.html$/, '').replace(/\.html$/, ''));
+  assert.deepEqual(paths.map(fileOf), built);
+  for (const path of ['/dex/index', '/dex/base/', '/dex/base.html', '/dex/release.json', '/dex/../secret', '/dex/a/b', '/dex/Base']) assert.equal(fileOf(path), null, path);
+});
+
+test('the daily copy of this release is served', async () => {
+  const { env } = site({ 'abc/dex/base.html': 'daily', 'abc/dex/snapshot.json': '{}' });
+  const page = await open(env, '/dex/base');
+  assert.equal(await page.text(), 'daily');
+  assert.match(page.headers.get('Content-Type'), /^text\/html/);
+  assert.match(page.headers.get('Content-Security-Policy'), /script-src 'self'/);
+  assert.equal((await open(env, '/dex/snapshot.json')).headers.get('Content-Type'), 'application/json');
+});
+
+test('a copy of another release, a missing copy and a storage error give the built page', async () => {
+  for (const stored of [{ 'old/dex/base.html': 'daily' }, {}, { 'abc/dex/base.html': 'broken' }]) {
+    assert.equal(await (await open(site(stored).env, '/dex/base')).text(), 'built /dex/base');
+  }
+});
+
+test('a known copy is not sent again and other paths do not touch the storage', async () => {
+  const { env, reads } = site({ 'abc/dex/base.html': 'daily' });
+  assert.equal((await open(env, '/dex/base', { 'If-None-Match': 'W/"tag"' })).status, 304);
+  assert.equal((await open(env, '/dex/base', { 'If-None-Match': '"other"' })).status, 200);
+  reads.length = 0;
+  await open(env, '/dex/base/');
+  assert.deepEqual(reads, []);
+});
+
+test('the build names its release', async () => {
+  assert.match(JSON.parse(await readFile(new URL('dex/release.json', dist), 'utf8')).release, /^[0-9a-f]{12}(-dirty)?$/);
+});

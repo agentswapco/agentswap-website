@@ -1,7 +1,8 @@
 /* Builds the public static site without publishing workspace or preview files.
  * Entry point: node scripts/build.mjs; output: dist/ for Cloudflare Pages.
- * Dependencies: Node.js standard library only. */
-import { mkdir, rm } from 'node:fs/promises';
+ * Dependencies: Node.js standard library and git, which names the release. */
+import { execFileSync } from 'node:child_process';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -24,4 +25,7 @@ for (const file of publicFiles) {
 }
 await buildDexPages(destination);
 await versionAssets(destination);
+// Daily copies of the data pages are stored under this name. Local changes make it one that has none.
+const release = execFileSync('git', ['describe', '--always', '--dirty', '--exclude=*', '--abbrev=12'], { cwd: root, encoding: 'utf8' }).trim();
+await writeFile(join(destination, 'dex', 'release.json'), `${JSON.stringify({ release })}\n`);
 console.log('Built public website in dist/');

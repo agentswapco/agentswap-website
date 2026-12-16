@@ -1,3 +1,8 @@
 name = "agentswap-website"
 compatibility_date = "2026-04-08"
 pages_build_output_dir = "dist"
+
+# Daily copies of the DEX data pages, read by functions/dex/[[path]].js
+[[r2_buckets]]
+binding = "DEX_PAGES"
+bucket_name = "agentswap-dex"
