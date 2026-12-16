@@ -10,7 +10,7 @@ export function escapeHtml(text) {
 }
 
 /** @typedef {{ path: string, title: string, description: string, heading: string, crumb: string, summary: string,
- *   body: string, type?: string, scripts?: string[], jsonLd?: object }} Page */
+ *   body: string, type?: string, layout?: string, styles?: string[], scripts?: string[], jsonLd?: object }} Page */
 
 /** @param {object} data */
 function renderJsonLd(data) {
@@ -24,6 +24,7 @@ function renderHead(page) {
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
   const url = ORIGIN + page.path;
+  const styles = (page.styles ?? []).map((href) => `\n    <link rel="stylesheet" href="${href}">`).join('');
   const scripts = (page.scripts ?? []).map((src) => `\n    <script type="module" src="${src}"></script>`).join('');
   return `    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,7 +37,7 @@ function renderHead(page) {
     <link rel="canonical" href="${url}">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/css/tools.css">${scripts}${page.jsonLd ? renderJsonLd(page.jsonLd) : ''}`;
+    <link rel="stylesheet" href="/css/tools.css">${styles}${scripts}${page.jsonLd ? renderJsonLd(page.jsonLd) : ''}`;
 }
 
 const NAV = `      <nav class="site-nav" aria-label="Main navigation">
@@ -63,7 +64,7 @@ export function renderPage(page) {
   <head>
 ${renderHead(page)}
   </head>
-  <body>
+  <body${page.layout ? ` class="${page.layout}"` : ''}>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="site-shell">
 ${NAV}

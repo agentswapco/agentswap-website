@@ -1,4 +1,6 @@
 {
+  "source": "AgentSwap, https://agentswap.co/dex/",
+  "terms": "Name AgentSwap as the source and link to https://agentswap.co/dex/ when you reuse this data.",
   "date": "2026-12-16",
   "chains": [
     {
@@ -198,10 +200,6 @@
           "design": "concentrated"
         },
         {
-          "name": "GIGA V3",
-          "design": "concentrated"
-        },
-        {
           "name": "PancakeSwap V2",
           "design": "product"
         },
@@ -219,6 +217,10 @@
         },
         {
           "name": "Sheriff (Algebra)",
+          "design": "concentrated"
+        },
+        {
+          "name": "SushiSwap V3",
           "design": "concentrated"
         },
         {

@@ -32,6 +32,10 @@ const rows = chains.map((/** @type {{ chain_id: number, pool_count: number, dexe
   };
 });
 
-const snapshot = { date: new Date().toISOString().slice(0, 10), chains: rows };
+const snapshot = {
+  source: 'AgentSwap, https://agentswap.co/dex/',
+  terms: 'Name AgentSwap as the source and link to https://agentswap.co/dex/ when you reuse this data.',
+  date: new Date().toISOString().slice(0, 10), chains: rows,
+};
 await writeFile(TARGET, `${JSON.stringify(snapshot, null, 2)}\n`);
 console.log(`Saved ${rows.length} chains to data/dex-snapshot.json`);

@@ -1,5 +1,5 @@
 /* Public names and pool designs for the exchange ids returned by the Smart Router catalog.
- * Exports: DESIGNS, describeVenues. Dependencies: none; an unknown id stops the snapshot. */
+ * Exports: DESIGNS, UNREAD, designOf, describeVenues. Dependencies: none; an unknown id stops the snapshot. */
 // @ts-check
 
 export const DESIGNS = {
@@ -23,7 +23,7 @@ const VENUES = {
   PancakeswapInfinityCL: ['PancakeSwap Infinity CL', 'singleton'],
   Balancer: ['Balancer', 'weighted'], Curve: ['Curve', 'curve'], CurveTricrypto: ['Curve', 'curve'], CurveTwoCrypto: ['Curve', 'curve'],
   MaverickV2: ['Maverick V2', 'bins'], TraderJoeLB: ['LFJ Liquidity Book', 'bins'],
-  AeroCL: ['Aero CL', 'concentrated'], AeroV2: ['Aero V2', 'product'],
+  AeroCL: ['Aero CL', 'concentrated'], AeroV2: ['Aero V2', 'mixed'],
   AerodromeSlipstream: ['Aerodrome Slipstream', 'concentrated'], AerodromeV2: ['Aerodrome V2', 'mixed'],
   ShibaSwapV1: ['ShibaSwap V1', 'product'], CroDefiSwap: ['Crypto.com DeFi Swap', 'product'],
   ListaV3: ['Lista V3', 'concentrated'], TopazSlipstream: ['Topaz Slipstream', 'concentrated'],
@@ -31,7 +31,7 @@ const VENUES = {
   BiswapV2: ['Biswap V2', 'product'], NomiswapV2: ['Nomiswap V2', 'product'], FstswapV2: ['FstSwap V2', 'product'],
   DefinixV2: ['Definix V2', 'product'], DinosaurEggsV2: ['Dinosaur Eggs V2', 'product'], ApeSwapV2: ['ApeSwap V2', 'product'],
   BabySwapV2: ['BabySwap V2', 'product'], MdexV2: ['MDEX V2', 'product'], SquadSwapV2: ['SquadSwap V2', 'product'],
-  GigaV3: ['GIGA V3', 'concentrated'], GigaDexCl: ['Giga DEX CL', 'concentrated'], UpV2: ['up V2', 'mixed'],
+  GigaV3: ['SushiSwap V3', 'concentrated'], GigaDexCl: ['Giga DEX CL', 'concentrated'], UpV2: ['up V2', 'mixed'],
   RobinhoodSlipstream: ['CurrentX', 'concentrated'], SwapHoodV3: ['SwapHood V3', 'concentrated'],
   RobinSwapV3: ['RobinSwap V3', 'concentrated'], SheriffAlgebra: ['Sheriff (Algebra)', 'concentrated'],
   AeonAlgebra: ['AEON (Algebra)', 'concentrated'], RamsesV3: ['Ramses V3', 'concentrated'], RamsesCL: ['Ramses CL', 'concentrated'],
@@ -48,12 +48,26 @@ const VENUES = {
   ChronosV2: ['Chronos V2', 'mixed'], Zyberswap: ['Zyberswap V3 (Algebra)', 'concentrated'], DeltaSwap: ['DeltaSwap V2', 'product'],
 };
 
+/** Exchanges that are measured or known to run on a chain but have no id in the catalog.
+ * @type {[name: string, design: Design][]} */
+const UNLISTED = [['Metric', 'oracle'], ['Fluid', 'concentrated'], ['Ekubo', 'concentrated']];
+
+/** Exchanges of `UNLISTED` whose pools are not read, by chain. @type {Record<number, string[]>} */
+export const UNREAD = { 1: ['Fluid', 'Ekubo'], 56: [], 4663: [], 8453: ['Fluid'], 42161: ['Fluid'] };
+
 /** One id can stand for another exchange, or for several, on a given chain.
  * @type {Record<number, Record<string, [name: string, design: Design][]>>} */
 const CHAIN_VENUES = {
   4663: { AerodromeSlipstream: [['up V3', 'concentrated']] },
   8453: { AerodromeSlipstream: [['Aerodrome Slipstream', 'concentrated'], ['WindSwap V3', 'concentrated']] },
 };
+
+/** Pool design behind a public name. @param {string} name @returns {Design} */
+export function designOf(name) {
+  const venue = [...Object.values(VENUES), ...UNLISTED, ...Object.values(CHAIN_VENUES).flatMap((ids) => Object.values(ids).flat())].find(([known]) => known === name);
+  if (!venue) throw new Error(`No pool design for ${name}`);
+  return venue[1];
+}
 
 /** Forks whose brand is not identified; they are counted, not named. */
 const UNNAMED = new Set(['BscV2Clone', 'BscV2Dd538e', 'UniV3ForkBase']);

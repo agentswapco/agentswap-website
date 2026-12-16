@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { buildDexPages } from './dex/render.mjs';
 import { copyPublic } from './public-files.mjs';
+import { versionAssets } from './version-assets.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = join(root, 'dist');
@@ -22,4 +23,5 @@ for (const file of publicFiles) {
   await copyPublic(join(root, file), join(destination, file));
 }
 await buildDexPages(destination);
+await versionAssets(destination);
 console.log('Built public website in dist/');
