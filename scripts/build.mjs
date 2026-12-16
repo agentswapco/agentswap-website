@@ -24,8 +24,8 @@ for (const file of publicFiles) {
   await copyPublic(join(root, file), join(destination, file));
 }
 await buildDexPages(destination);
-await versionAssets(destination);
-// Daily copies of the data pages are stored under this name. Local changes make it one that has none.
-const release = execFileSync('git', ['describe', '--always', '--dirty', '--exclude=*', '--abbrev=12'], { cwd: root, encoding: 'utf8' }).trim();
-await writeFile(join(destination, 'dex', 'release.json'), `${JSON.stringify({ release })}\n`);
+const assets = await versionAssets(destination);
+// Daily copies of the data pages are stored under this name: the commit and the scripts and styles they need.
+const commit = execFileSync('git', ['describe', '--always', '--dirty', '--exclude=*', '--abbrev=12'], { cwd: root, encoding: 'utf8' }).trim();
+await writeFile(join(destination, 'dex', 'release.json'), `${JSON.stringify({ release: `${commit}-${assets}` })}\n`);
 console.log('Built public website in dist/');

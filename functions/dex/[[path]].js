@@ -1,5 +1,6 @@
 /* Serves the latest daily copy of a DEX data page, or the copy built with the release when there is none.
- * Route: /dex/*. Copies are stored as <release>/dex/<file>, so a page never meets the scripts of another release.
+ * Route: /dex/*. Copies are stored as <release>/dex/<page>.html. The release name covers the commit, scripts and styles,
+ * so a copy is only used with the files it was built for.
  * Dependencies: the DEX_PAGES bucket and /dex/release.json, written by scripts/build.mjs. */
 // @ts-check
 
@@ -8,12 +9,11 @@
 /** @typedef {{ ASSETS: Assets, DEX_PAGES: { get(key: string): Promise<Copy | null> } }} Env */
 
 /** Copies can load the scripts of this site and nothing else that runs. */
-const POLICY = "script-src 'self' https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'self'";
+const POLICY = "script-src 'self' https://static.cloudflareinsights.com; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'";
 
 /** @param {string} pathname @returns {string | null} File behind a data page, null for every other path */
 export function fileOf(pathname) {
   if (pathname === '/dex/') return 'dex/index.html';
-  if (pathname === '/dex/snapshot.json') return 'dex/snapshot.json';
   return /^\/dex\/[a-z]+(-[a-z]+)*$/.test(pathname) && pathname !== '/dex/index' ? `${pathname.slice(1)}.html` : null;
 }
 
@@ -25,17 +25,17 @@ export async function onRequestGet({ request, env }) {
   try {
     const { release } = await (await env.ASSETS.fetch(new URL('/dex/release.json', url))).json();
     const copy = await env.DEX_PAGES.get(`${release}/${file}`);
-    if (copy) return respond(request, copy, file);
+    if (copy) return respond(request, copy);
   } catch (error) {
     console.error('daily copy not available', error);
   }
   return env.ASSETS.fetch(request);
 }
 
-/** @param {Request} request @param {Copy} copy @param {string} file @returns {Response} */
-function respond(request, copy, file) {
+/** @param {Request} request @param {Copy} copy @returns {Response} */
+function respond(request, copy) {
   const headers = {
-    'Content-Type': file.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8',
+    'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'public, max-age=0, must-revalidate',
     'Content-Security-Policy': POLICY,
     'X-Content-Type-Options': 'nosniff',

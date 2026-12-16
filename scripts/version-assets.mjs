@@ -30,7 +30,7 @@ async function moveToHash(root, folder) {
   return version;
 }
 
-/** @param {string} root Root of the built site. */
+/** @param {string} root Root of the built site. @returns {Promise<string>} Name of this set of scripts and styles */
 export async function versionAssets(root) {
   const js = await moveToHash(root, 'js');
   const css = await moveToHash(root, 'css');
@@ -40,4 +40,5 @@ export async function versionAssets(root) {
       (FIXED.has(`${folder}/${path}`) ? match : `"/${folder}/${folder === 'js' ? js : css}/${path}"`));
     if (updated !== html) await writeFile(join(root, name), updated);
   }
+  return `${js}-${css}`;
 }

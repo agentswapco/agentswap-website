@@ -29,19 +29,18 @@ function site(stored, release = 'abc') {
 const open = (env, path, headers = {}) => onRequestGet({ request: new Request(`https://example.com${path}`, { headers }), env });
 
 test('every built data page has a daily copy address and nothing else does', async () => {
-  const built = (await readdir(new URL('dex/', dist))).filter((name) => name !== 'release.json').map((name) => `dex/${name}`);
+  const built = (await readdir(new URL('dex/', dist))).filter((name) => name.endsWith('.html')).map((name) => `dex/${name}`);
   const paths = built.map((name) => `/${name}`.replace(/index\.html$/, '').replace(/\.html$/, ''));
   assert.deepEqual(paths.map(fileOf), built);
-  for (const path of ['/dex/index', '/dex/base/', '/dex/base.html', '/dex/release.json', '/dex/../secret', '/dex/a/b', '/dex/Base']) assert.equal(fileOf(path), null, path);
+  for (const path of ['/dex/index', '/dex/base/', '/dex/base.html', '/dex/release.json', '/dex/snapshot.json', '/dex/../secret', '/dex/a/b', '/dex/Base']) assert.equal(fileOf(path), null, path);
 });
 
 test('the daily copy of this release is served', async () => {
-  const { env } = site({ 'abc/dex/base.html': 'daily', 'abc/dex/snapshot.json': '{}' });
+  const { env } = site({ 'abc/dex/base.html': 'daily' });
   const page = await open(env, '/dex/base');
   assert.equal(await page.text(), 'daily');
   assert.match(page.headers.get('Content-Type'), /^text\/html/);
   assert.match(page.headers.get('Content-Security-Policy'), /script-src 'self'/);
-  assert.equal((await open(env, '/dex/snapshot.json')).headers.get('Content-Type'), 'application/json');
 });
 
 test('a copy of another release, a missing copy and a storage error give the built page', async () => {
@@ -59,6 +58,9 @@ test('a known copy is not sent again and other paths do not touch the storage', 
   assert.deepEqual(reads, []);
 });
 
-test('the build names its release', async () => {
-  assert.match(JSON.parse(await readFile(new URL('dex/release.json', dist), 'utf8')).release, /^[0-9a-f]{12}(-dirty)?$/);
+test('the release name covers the commit and the scripts and styles of the pages', async () => {
+  const { release } = JSON.parse(await readFile(new URL('dex/release.json', dist), 'utf8'));
+  const page = await readFile(new URL('dex/base.html', dist), 'utf8');
+  const [js, css] = [/"\/js\/([0-9a-f]{10})\//, /"\/css\/([0-9a-f]{10})\//].map((pattern) => page.match(pattern)[1]);
+  assert.match(release, new RegExp(`^[0-9a-f]{12}(-dirty)?-${js}-${css}$`));
 });
