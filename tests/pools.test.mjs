@@ -129,11 +129,22 @@ test('names are cleaned and cut, look-alike pools keep a short id and odd fees a
   assert.match(html, /class="mark">\*</);
 });
 
-test('no full address or pool id reaches a data page', () => {
+test('no full address or pool id reaches a data page, except the contract of a measured token on the tax pages', () => {
   const dex = new URL('../dist/dex/', import.meta.url);
+  const measured = new Set(readdirSync(new URL('../data/dex-taxes/', import.meta.url)).flatMap((file) =>
+    JSON.parse(readFileSync(new URL(`../data/dex-taxes/${file}`, import.meta.url), 'utf8')).tokens.map(({ token }) => token)));
+  let shown = 0;
   for (const name of readdirSync(dex, { recursive: true, encoding: 'utf8' }).filter((entry) => entry.endsWith('.html'))) {
-    const html = readFileSync(new URL(name, dex), 'utf8');
+    let html = readFileSync(new URL(name, dex), 'utf8');
+    if (/^taxes(\.html|\/)/.test(name)) {
+      html = html.replace(/<code class="address">(0x[0-9a-f]{40})<\/code>/g, (_, address) => {
+        assert.ok(measured.has(address), `${name}: ${address}`);
+        shown += 1;
+        return '';
+      });
+    }
     assert.doesNotMatch(html, /[0-9a-f]{40}/i, name);
-    if (!name.includes('/') && name !== 'exchanges.html') assert.match(html, /id="largest-pools"/, name);
+    if (!name.includes('/') && !['exchanges.html', 'taxes.html'].includes(name)) assert.match(html, /id="largest-pools"/, name);
   }
+  assert.ok(shown > 0);
 });

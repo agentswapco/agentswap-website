@@ -128,7 +128,7 @@ test('a gap on the first day shown is filled from the day before', () => {
 test('every data page names the source to credit', () => {
   const dex = new URL('../dist/dex/', import.meta.url);
   const pages = readdirSync(dex).filter((name) => name.endsWith('.html'));
-  assert.equal(pages.length, 7);
+  assert.equal(pages.length, 8);
   for (const name of pages) {
     const html = readFileSync(new URL(name, dex), 'utf8');
     assert.match(html, /<a href="#reuse">/, name);

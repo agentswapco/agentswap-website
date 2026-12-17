@@ -17,7 +17,8 @@ import { longDate } from '../tables.mjs';
 /** @typedef {import('../onchain/sources.mjs').Source} Source */
 /** @typedef {import('../../../js/dex/chart.js').Chart} Chart */
 /** `others` are the pages of tokens with the same ticker on other chains.
- * @typedef {{ chain: Chain, source: Source, detail: TokenDetail, days: string[], others: { chain: Chain, path: string }[] }} TokenInput */
+ * `tax` is the fact of a measured transfer tax, null without a measurement.
+ * @typedef {{ chain: Chain, source: Source, detail: TokenDetail, days: string[], others: { chain: Chain, path: string }[], tax?: string | null }} TokenInput */
 
 const POOLS_SHOWN = 100;
 
@@ -52,12 +53,12 @@ function topTiles({ detail }, { liquidity, held }, stock, start) {
 }
 
 /** @param {TokenInput} input @param {number} counted */
-function facts({ chain, detail: { address, name, supply, pools } }, counted) {
+function facts({ chain, detail: { address, name, supply, pools }, tax }, counted) {
   const largest = pools[0];
   const items = [
     ['Chain', `<a href="/dex/${chain.slug}">${chain.name}</a>`], ['Contract', `<span title="Start and end of the address">${shortId(address)}</span>`],
     ['Name in contract', escapeHtml(name)], ['Supply', compact(latest(supply))], ['Pools from $' + COUNTED_POOL, String(counted)],
-    ['Largest pool', largest ? `${pairText(largest)}, ${exchangeLink(largest.exchange)}` : '–'],
+    ['Largest pool', largest ? `${pairText(largest)}, ${exchangeLink(largest.exchange)}` : '–'], ...(tax ? [['Transfer tax', tax]] : []),
   ];
   return `<dl class="facts fit">${items.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }

@@ -1,5 +1,5 @@
 /* Joins the site's own pool readings with the Smart Router's list of the largest pools: one row per pool, largest first.
- * Exports: mergePools, shortId and the PoolRow, Side and OwnPool types. Dependencies: onchain/prices, venues, pools/list types.
+ * Exports: mergePools, shortId, cleanName, fold and the PoolRow, Side and OwnPool types. Dependencies: onchain/prices, venues, pools/list types.
  * A list row is valued with the prices of this site where it has all of them, otherwise with the value in the list. */
 // @ts-check
 import { carry, latest } from '../onchain/prices.mjs';
@@ -32,7 +32,13 @@ const WHOLE = 1_000_000;
 const LOOKALIKE = new Map([...'АВСЕНІЈКМОРЅТХУ'].map((letter, index) => /** @type {[string, string]} */ ([letter, 'ABCEHIJKMOPSTXY'[index]]))
   .concat([...'ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ'].map((letter, index) => /** @type {[string, string]} */ ([letter, 'ABEZHIKMNOPTYX'[index]]))));
 /** @param {string} name */
-const fold = (name) => [...name.toUpperCase()].map((letter) => LOOKALIKE.get(letter) ?? letter).join('');
+export const fold = (name) => [...name.toUpperCase()].map((letter) => LOOKALIKE.get(letter) ?? letter).join('');
+
+/** A name from a token contract, cut and without characters that could pass for markup or other letters. @param {string} symbol */
+export function cleanName(symbol) {
+  const letters = [...symbol.normalize('NFKC').replace(NOT_NAME, '')];
+  return letters.length > LONGEST ? `${letters.slice(0, LONGEST).join('')}…` : letters.join('');
+}
 
 /** @param {string} id */
 export const shortId = (id) => `${id.slice(0, 6)}…${id.slice(-4)}`;
@@ -64,8 +70,7 @@ function amountOf({ decimals, names }, { address, amount, decimals: listed }) {
 function tickerOf({ tickers, reserved, names }, { address, symbol }) {
   const listed = tickers.get(address);
   if (listed) return listed;
-  const letters = [...(symbol ?? names[address]?.symbol ?? '').normalize('NFKC').replace(NOT_NAME, '')];
-  const name = letters.length > LONGEST ? `${letters.slice(0, LONGEST).join('')}…` : letters.join('');
+  const name = cleanName(symbol ?? names[address]?.symbol ?? '');
   if (!name) return shortId(address);
   return reserved.has(fold(name)) ? `${name} ${shortId(address)}` : name;
 }
