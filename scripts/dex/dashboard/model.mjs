@@ -136,7 +136,7 @@ export function buildModel(all, source, largest = { list: null, names: {} }) {
     listed: store.tokens.length - source.dollars.length - (source.stockReference ? 1 : 0),
     tokens: tokenRows(store, source, valued, names, paths),
     details: tokenDetails({ store, source, valued, labels: names.labels, paths }),
-    pools: mergePools({ ...largest, source, vaults, tickers: names.tickers, price: valued.price,
+    pools: mergePools({ ...largest, source, vaults, tickers: names.tickers, paths, price: valued.price,
       own: pools.map(({ pool, total }) => ({ pool, total, labels: names.labels(pool), fee: feeLabel(pool) })),
       decimals: new Map([source.wrapped, ...source.dollars, ...store.tokens].map(({ address, decimals }) => [address, decimals])) }),
     listedAt: largest.list?.generated_at ?? null,

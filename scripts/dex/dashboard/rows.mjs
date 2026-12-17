@@ -1,5 +1,5 @@
 /* Sortable tables of tokens, liquidity pools and exchanges.
- * Exports: dataTable, tokenTable, poolTable, pairCell, exchangeCell, valueCell, trendCell, exchangeTable, latest, ratio, moves,
+ * Exports: dataTable, tokenTable, poolTable, pairText, pairCell, exchangeCell, valueCell, trendCell, exchangeTable, latest, ratio, moves,
  * CHANGE_FLOOR and the Cell type. Dependencies: cards for changes, chart and format from js/dex, page-shell. */
 // @ts-check
 import { sparkline } from '../../../js/dex/chart.js';
@@ -11,6 +11,7 @@ import { delta, thin } from './cards.mjs';
 
 /** @typedef {import('./model.mjs').TokenRow} TokenRow */
 /** @typedef {import('./model.mjs').PoolRow} PoolRow */
+/** @typedef {{ pair: string, id?: string, sides?: import('../pools/merge.mjs').Side[] }} Pair */
 /** @typedef {import('./exchanges.mjs').ExchangeRow} ExchangeRow */
 /** `sort` is the raw number behind a cell. @typedef {{ html: string, sort?: number }} Cell */
 
@@ -67,8 +68,12 @@ export function tokenTable(tokens, stocks) {
   return dataTable('tokens', head, rows, 'tokens');
 }
 
-/** Pair, with the short id of a pool that looks like another. @param {PoolRow} pool @returns {Cell} */
-export const pairCell = ({ pair, id }) => ({ html: `<b>${escapeHtml(pair)}</b>${id ? ` <span class="id">${escapeHtml(id)}</span>` : ''}` });
+/** The tokens of a pair, each linked to its page where it has one. @param {Pair} pool */
+export const pairText = ({ pair, sides }) => (sides
+  ? sides.map(({ ticker, page }) => (page ? `<a href="${page}">${escapeHtml(ticker)}</a>` : escapeHtml(ticker))).join('/') : escapeHtml(pair));
+
+/** Pair, with the short id of a pool that looks like another. @param {Pair} pool @returns {Cell} */
+export const pairCell = (pool) => ({ html: `<b>${pairText(pool)}</b>${pool.id ? ` <span class="id">${escapeHtml(pool.id)}</span>` : ''}` });
 
 /** @param {PoolRow} pool @returns {Cell} */
 export const exchangeCell = ({ exchange, hook }) => ({ html: `${exchangeLink(exchange)}${hook ? ' <span class="flat">with hook</span>' : ''}` });

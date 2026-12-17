@@ -6,7 +6,7 @@ import { escapeHtml, renderPage } from '../../page-shell.mjs';
 import { chartCard, delta, tiles } from '../dashboard/cards.mjs';
 import { list, reuseCard, reuseLine } from '../dashboard/notes.mjs';
 import { chartData, dataset, ranges } from '../dashboard/page.mjs';
-import { CHANGE_FLOOR, dataTable, latest, moves, trendCell } from '../dashboard/rows.mjs';
+import { CHANGE_FLOOR, dataTable, latest, moves, pairCell, pairText, trendCell } from '../dashboard/rows.mjs';
 import { COUNTED_POOL } from '../dashboard/series.mjs';
 import { exchangeLink, slugOf } from '../paths.mjs';
 import { shortId } from '../pools/merge.mjs';
@@ -57,7 +57,7 @@ function facts({ chain, detail: { address, name, supply, pools } }, counted) {
   const items = [
     ['Chain', `<a href="/dex/${chain.slug}">${chain.name}</a>`], ['Contract', `<span title="Start and end of the address">${shortId(address)}</span>`],
     ['Name in contract', escapeHtml(name)], ['Supply', compact(latest(supply))], ['Pools from $' + COUNTED_POOL, String(counted)],
-    ['Largest pool', largest ? `${escapeHtml(largest.pair)}, ${exchangeLink(largest.exchange)}` : '–'],
+    ['Largest pool', largest ? `${pairText(largest)}, ${exchangeLink(largest.exchange)}` : '–'],
   ];
   return `<dl class="facts fit">${items.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
@@ -67,7 +67,7 @@ function poolTable({ pools }, total) {
   const head = [{ text: 'Pair' }, { text: 'Exchange', left: true }, { text: 'Fee' }, { text: 'Liquidity' }, { text: 'Share' },
     { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
   const rows = pools.filter(({ value }) => latest(value) >= COUNTED_POOL).slice(0, POOLS_SHOWN).map((pool) => [
-    { html: `<b>${escapeHtml(pool.pair)}</b>` }, { html: exchangeLink(pool.exchange) },
+    pairCell(pool), { html: exchangeLink(pool.exchange) },
     { html: pool.fee, sort: Number.parseFloat(pool.fee) || 0 }, { html: usd(latest(pool.value)), sort: latest(pool.value) },
     { html: percent(latest(pool.value) / total), sort: latest(pool.value) }, ...moves(pool.value), trendCell(pool.value),
   ]);

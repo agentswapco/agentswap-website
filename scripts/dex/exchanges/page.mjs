@@ -8,7 +8,7 @@ import { CHAINS } from '../chains.mjs';
 import { delta, thin } from '../dashboard/cards.mjs';
 import { list, listTime, reuseCard, reuseLine } from '../dashboard/notes.mjs';
 import { chainTabs, dataset } from '../dashboard/page.mjs';
-import { CHANGE_FLOOR, dataTable, latest, ratio } from '../dashboard/rows.mjs';
+import { CHANGE_FLOOR, dataTable, latest, pairText, ratio } from '../dashboard/rows.mjs';
 import { exchangeLink } from '../paths.mjs';
 import { count, longDate } from '../tables.mjs';
 import { DESIGNS, UNREAD } from '../venues.mjs';
@@ -49,7 +49,7 @@ function row(exchange) {
     number(pools), number(valued), valued === 0 ? DASH : money(estimate),
     ...(measured ? [money(latest(measured)), { html: delta(measured, 30, CHANGE_FLOOR), sort: ratio(measured, 30, CHANGE_FLOOR) }, { html: sparkline(thin(measured)) }]
       : [DASH, DASH, { html: '' }]),
-    { html: largest ? `<b>${escapeHtml(largest.pair)}</b> <span class="flat">${escapeHtml(largest.chain)}</span>` : '–' },
+    { html: largest ? `<b>${pairText(largest)}</b> <span class="flat">${escapeHtml(largest.chain)}</span>` : '–' },
   ];
 }
 

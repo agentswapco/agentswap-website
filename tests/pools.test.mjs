@@ -69,6 +69,7 @@ function merged(pools) {
     own: [OWN], source: SOURCE, list: checkList(file(pools), 1).list,
     vaults: [{ pool: { exchange: 'Uniswap V4', assets: ['native', WETH, USD, AAA], held: [[5], [5], [100], [10]] } }],
     tickers: new Map([['native', 'ETH'], [WETH, 'WETH'], [USD, 'USD'], [AAA, 'AAA']]),
+    paths: new Map([[WETH, '/dex/ethereum/weth'], [USD, '/dex/ethereum/usd'], [AAA, '/dex/ethereum/aaa']]),
     decimals: new Map([[WETH, 18], [USD, 6], [AAA, 18]]),
     price: new Map([[WETH, [2]], [AAA, [3, null]]]),
     names: { [NUL]: { symbol: 'NUL', decimals: null } },
@@ -91,6 +92,8 @@ test('a listed pool is valued with prices of this site, or shown at the list val
   assert.deepEqual([plain.value, plain.estimate, plain.fee], [[5], false, '0.3%']);
   const fake = rows.find(({ pair }) => pair.startsWith('usd '));
   assert.ok(fake && fake.estimate && fake.value[0] === 7 && fake.pair.includes('…'), 'a name like a listed ticker shows its address');
+  assert.deepEqual(fake.sides.map(({ page }) => page), [null, '/dex/ethereum/usd'], 'and is not linked to the page of the listed token');
+  assert.deepEqual([own.sides, plain.sides.map(({ page }) => page)], [[{ ticker: 'WETH', page: '/dex/ethereum/weth' }, { ticker: 'USD', page: '/dex/ethereum/usd' }], ['/dex/ethereum/weth', '/dex/ethereum/usd']]);
   const unknown = find(rows, 'NUL/USD');
   assert.deepEqual([unknown.estimate, unknown.held[0].amount], [true, null]);
 });
@@ -100,6 +103,7 @@ test('pools of a shared contract are believed only up to what the contract holds
   assert.equal(find(rows, 'AAA/USD').estimate, true, 'more AAA than the contract holds');
   const both = find(rows, 'ETH/WETH');
   assert.deepEqual([both.estimate, both.value[0]], [false, 4]);
+  assert.deepEqual(both.sides.map(({ page }) => page), [null, '/dex/ethereum/weth'], 'the side shown as the native coin has no page');
 });
 
 test('names are cleaned and cut, look-alike pools keep a short id and odd fees are shown as such', () => {
@@ -121,6 +125,7 @@ test('names are cleaned and cut, look-alike pools keep a short id and odd fees a
   assert.equal(odd.id, '');
   const html = poolTable(rows, 10);
   assert.doesNotMatch(html, /<img|0x[0-9a-f]{40}/i);
+  assert.match(html, /<b>АAА 0x[0-9a-f]{4}…[0-9a-f]{4}\/<a href="\/dex\/ethereum\/usd">USD<\/a><\/b>/, 'a copied ticker stays plain next to a linked one');
   assert.match(html, /class="mark">\*</);
 });
 
