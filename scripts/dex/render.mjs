@@ -1,5 +1,5 @@
 /* Writes the DEX data section into the built site from the committed snapshot, daily readings and lists of the largest pools.
- * Exports: buildDexPages. Dependencies: hub-page, dashboard/, chains, onchain/sources, pools/list, data/dex-snapshot.json,
+ * Exports: buildDexPages. Dependencies: hub-page, exchanges/page, dashboard/, chains, onchain/sources, pools/list, data/dex-snapshot.json,
  * data/dex/, data/dex-pools/. */
 // @ts-check
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { CHAINS } from './chains.mjs';
 import { buildModel } from './dashboard/model.mjs';
 import { dashboardPage } from './dashboard/page.mjs';
+import { exchangesPage } from './exchanges/page.mjs';
 import { hubPage } from './hub-page.mjs';
 import { SOURCES } from './onchain/sources.mjs';
 import { loadStore } from './onchain/store.mjs';
@@ -59,6 +60,10 @@ export async function buildDexPages(destination) {
   for (const { chain, row, source, model } of modelled(stores)) {
     await writeFile(join(directory, `${chain.slug}.html`), dashboardPage(chain, row, date, model, source));
   }
-  await writeFile(join(directory, 'index.html'), hubPage(modelled(upToSharedDay(stores)), date));
+  const shared = modelled(upToSharedDay(stores));
+  await writeFile(join(directory, 'index.html'), hubPage(shared, date));
+  const times = lists.flatMap((list) => (list ? [list.generated_at] : []));
+  const venues = shared.map((entry, index) => ({ ...entry, venues: lists[index]?.venues ?? null }));
+  await writeFile(join(directory, 'exchanges.html'), exchangesPage(venues, times.length ? Math.min(...times) : null));
   await writeFile(join(directory, 'snapshot.json'), snapshot);
 }

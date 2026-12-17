@@ -19,6 +19,7 @@ import { DESIGNS, UNREAD } from './venues.mjs';
 
 const HEADING = 'DEX List by Chain';
 const POOLS_LISTED = 40;
+const EXCHANGES_LISTED = 15;
 /** Ethereum for ETH and BNB Smart Chain for BNB. */
 const PRICE_CHAINS = new Set([1, 56]);
 const NOTES = {
@@ -90,7 +91,7 @@ function exchangeTotals(chains) {
 /** @param {ReturnType<typeof exchangeTotals>} exchanges */
 function exchangeTable(exchanges) {
   const head = [{ text: 'Exchange' }, { text: 'Pool design', left: true }, { text: 'Chains', left: true }, { text: 'Liquidity' }, { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
-  const rows = exchanges.map(([name, { design, chains, values }]) => [
+  const rows = exchanges.slice(0, EXCHANGES_LISTED).map(([name, { design, chains, values }]) => [
     { html: `<b>${escapeHtml(name)}</b>` }, { html: DESIGNS[design] }, { html: chains.length > 2 ? `${chains.length} chains` : chains.join(', ') },
     ...(values ? [{ html: usd(latest(values)), sort: latest(values) }, ...moves(values), { html: sparkline(thin(values)) }]
       : [{ html: '–', sort: -1 }, { html: '–', sort: -1 }, { html: '–', sort: -1 }, { html: '' }]),
@@ -146,6 +147,7 @@ export function hubPage(chains, catalogDate) {
         <section class="wide" aria-labelledby="exchanges">
           <div class="section-head"><h2 id="exchanges">Exchanges</h2></div>
           ${exchangeTable(exchanges)}
+          <p class="note"><a href="/dex/exchanges">Compare all exchanges</a>, with their pool counts, the Smart Router's estimates and the fee tiers of their largest pools.</p>
           ${exchangeNote(shared, 'the ETH or BNB, main stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin", [...new Set(chains.flatMap(({ chain }) => UNREAD[chain.id]))])}
         </section>
         <section class="wide" aria-labelledby="largest-pools">

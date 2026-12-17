@@ -1,5 +1,5 @@
 /* The Smart Router's daily list of the largest pools of each chain, as kept in data/dex-pools: checks, loading, import.
- * Exports: checkList, loadList, loadNames, importLists, NAMES and the List, ListPool, ListToken, ChainNames types.
+ * Exports: checkList, loadList, loadNames, importLists, NAMES and the List, ListPool, ListToken, ListVenue, ChainNames types.
  * Dependencies: onchain/sources. A list is kept in the format of the Smart Router file, with only the fields used here. */
 // @ts-check
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -10,7 +10,9 @@ import { SOURCES } from '../onchain/sources.mjs';
 /** `amount` is in raw units, as decimal digits. @typedef {{ address: string, symbol: string | null, decimals: number | null, amount: string }} ListToken */
 /** `fee` is in millionths, null where it changes, and above a million where the file has no real fee; `hooks` is only in pools of a shared contract, null without a hook.
  * @typedef {{ id: string, dex: string, fee: number | null, tokens: ListToken[], liquidity_usd: number, liquidity_basis: 'balances' | 'reserves' | 'positions', hooks?: string | null }} ListPool */
-/** @typedef {{ chain_id: number, generated_at: number, top_pools: ListPool[] }} List */
+/** Pools of one exchange id under one factory, and the Smart Router's estimate of the pools it can value. The factory is left out.
+ * @typedef {{ dex: string, pools: number, pools_valued: number, liquidity_usd: number }} ListVenue */
+/** `venues` is null in a list saved before the file had it. @typedef {{ chain_id: number, generated_at: number, venues: ListVenue[] | null, top_pools: ListPool[] }} List */
 /** Names and decimals read from token contracts where the list has none, by address. @typedef {Record<string, { symbol: string | null, decimals: number | null }>} ChainNames */
 
 const DATA = new URL('../../../data/dex-pools/', import.meta.url);
@@ -20,6 +22,7 @@ const ADDRESS = /^0x[0-9a-f]{40}$/i;
 const POOL_ID = /^0x(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
 const AMOUNT = /^\d{1,78}$/;
 const MAX_POOLS = 1000;
+const DEX_ID = /^[A-Za-z0-9]{1,40}$/;
 
 /** @param {unknown} value @returns {value is Record<string, any>} */
 const isObject = (value) => typeof value === 'object' && value !== null;
@@ -51,6 +54,16 @@ function keepPool(pool) {
     liquidity_usd: pool.liquidity_usd, liquidity_basis: pool.liquidity_basis, ...hooks };
 }
 
+/** @param {unknown} value */
+const isCount = (value) => Number.isSafeInteger(value) && Number(value) >= 0;
+
+/** @param {unknown} venue @returns {ListVenue | null} */
+function keepVenue(venue) {
+  if (!isObject(venue) || typeof venue.dex !== 'string' || !DEX_ID.test(venue.dex) || !isCount(venue.pools) || !isCount(venue.pools_valued)) return null;
+  if (!(Number.isFinite(venue.liquidity_usd) && venue.liquidity_usd >= 0)) return null;
+  return { dex: venue.dex, pools: venue.pools, pools_valued: venue.pools_valued, liquidity_usd: venue.liquidity_usd };
+}
+
 /** A list is used whole or not at all: one row that does not fit means that the format changed.
  * @param {unknown} file @param {number} chainId @returns {{ list: List | null, problems: string[] }} */
 export function checkList(file, chainId) {
@@ -62,8 +75,11 @@ export function checkList(file, chainId) {
   const pools = rows.map(keepPool);
   const bad = pools.filter((pool) => !pool).length;
   if (!rows.length || rows.length > MAX_POOLS || bad) problems.push(`${bad} of ${rows.length} pools cannot be used`);
+  const venues = file.venues === undefined ? null : Array.isArray(file.venues) ? file.venues.map(keepVenue) : [null];
+  const odd = venues ? venues.filter((venue) => !venue).length : 0;
+  if (venues && (odd || venues.length > MAX_POOLS)) problems.push(`${odd} of ${venues.length} exchanges cannot be used`);
   if (problems.length) return { list: null, problems };
-  return { list: { chain_id: chainId, generated_at: file.generated_at, top_pools: /** @type {ListPool[]} */ (pools) }, problems };
+  return { list: { chain_id: chainId, generated_at: file.generated_at, venues: /** @type {ListVenue[] | null} */ (venues), top_pools: /** @type {ListPool[]} */ (pools) }, problems };
 }
 
 /** @param {string} slug @param {URL} root */
@@ -97,9 +113,12 @@ export async function loadNames(file = NAMES) {
   return names;
 }
 
-/** One pool per line keeps diffs small. @param {List} list */
-const format = ({ chain_id: chainId, generated_at: time, top_pools: pools }) =>
-  `{"chain_id":${chainId},"generated_at":${time},"top_pools":[\n${pools.map((pool) => JSON.stringify(pool)).join(',\n')}\n]}\n`;
+/** One exchange or pool per line keeps diffs small. @param {List} list */
+function format({ chain_id: chainId, generated_at: time, venues, top_pools: pools }) {
+  const lines = (/** @type {object[]} */ rows) => rows.map((row) => JSON.stringify(row)).join(',\n');
+  const listed = venues ? `"venues":[\n${lines(venues)}\n],` : '';
+  return `{"chain_id":${chainId},"generated_at":${time},${listed}"top_pools":[\n${lines(pools)}\n]}\n`;
+}
 
 /** Saves the lists in `<dir>/<chain id>/dex_snapshot.json` that are newer than the saved ones and pass the checks.
  * @param {string} dir @param {URL} [root] @returns {Promise<string[]>} Problems; a list that is not newer is none. */

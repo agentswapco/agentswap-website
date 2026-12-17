@@ -129,6 +129,6 @@ test('no full address or pool id reaches a data page', () => {
   for (const name of readdirSync(dex).filter((entry) => entry.endsWith('.html'))) {
     const html = readFileSync(new URL(name, dex), 'utf8');
     assert.doesNotMatch(html, /[0-9a-f]{40}/i, name);
-    assert.match(html, /id="largest-pools"/, name);
+    if (name !== 'exchanges.html') assert.match(html, /id="largest-pools"/, name);
   }
 });

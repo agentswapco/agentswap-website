@@ -1,5 +1,5 @@
 /* Notes that several data pages share: how exchanges are measured, and how the figures may be reused.
- * Exports: list, poolNote, hubPoolNote, exchangeNote, catalogNote, reuseLine, reuseCard, credit and the ListNote type.
+ * Exports: list, listTime, poolNote, hubPoolNote, exchangeNote, catalogNote, reuseLine, reuseCard, credit and the ListNote type.
  * Dependencies: tables, rows. */
 // @ts-check
 import { longDate } from '../tables.mjs';
@@ -16,7 +16,7 @@ const floor = `A change is left out when the pool held less than $${CHANGE_FLOOR
  * @typedef {{ time: number, native: string, wrapped: string, singletons: string[], unread: string[] }} ListNote */
 
 /** @param {number} time Unix seconds */
-const listTime = (time) => {
+export const listTime = (time) => {
   const iso = new Date(time * 1000).toISOString();
   return `${iso.slice(11, 16)} UTC on ${longDate(iso.slice(0, 10))}`;
 };
