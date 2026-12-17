@@ -24,10 +24,10 @@ export const thin = (values) => values.filter((_, index) => (values.length - 1 -
 /** Sum of all series per day. @param {Chart} chart */
 export const totals = ({ series }) => series[0].values.map((_, day) => series.reduce((total, { values }) => total + values[day], 0));
 
-/** @param {{ label: string, value: string, values: number[] }[]} items */
+/** `floor` leaves out a change from a smaller amount. @param {{ label: string, value: string, values: number[], floor?: number }[]} items */
 export function tiles(items) {
-  return `<dl class="tiles">${items.map(({ label, value, values }) => `
-            <div><dt>${label}</dt><dd><strong>${value}</strong> ${delta(values, MONTH)}</dd><dd>${sparkline(values, 160, 32)}</dd></div>`).join('')}
+  return `<dl class="tiles">${items.map(({ label, value, values, floor }) => `
+            <div><dt>${label}</dt><dd><strong>${value}</strong> ${delta(values, MONTH, floor)}</dd><dd>${sparkline(values, 160, 32)}</dd></div>`).join('')}
           </dl>`;
 }
 

@@ -35,16 +35,17 @@ const from = (values, start) => values.slice(start);
 /** @param {Map<string, number[]>} held @param {number} days */
 const heldTotal = (held, days) => Array.from({ length: days }, (_, day) => [...held.values()].reduce((total, values) => total + values[day], 0));
 
-/** @param {TokenInput} input @param {{ liquidity: number[], held: number[] }} totals @param {boolean} stock */
-function topTiles({ detail: { price, supply } }, { liquidity, held }, stock) {
+/** Tiles cover the same days as the charts. @param {TokenInput} input @param {{ liquidity: number[], held: number[] }} totals @param {boolean} stock @param {number} start */
+function topTiles({ detail: { price: prices, supply } }, { liquidity, held }, stock, start) {
+  const price = from(prices, start);
   const items = [
     { label: 'Price', value: latest(price) > 0 ? priceText(latest(price)) : '–', values: price },
-    { label: 'Pool liquidity', value: usd(latest(liquidity)), values: liquidity },
+    { label: 'Pool liquidity', value: usd(latest(liquidity)), values: from(liquidity, start), floor: CHANGE_FLOOR },
   ];
-  if (latest(held) > 0) items.push({ label: 'Held by shared contracts', value: usd(latest(held)), values: held });
+  if (latest(held) > 0) items.push({ label: 'Held by shared contracts', value: usd(latest(held)), values: from(held, start), floor: CHANGE_FLOOR });
   if (stock) {
-    const value = supply.map((amount, day) => amount * price[day]);
-    items.push({ label: 'Value on chain', value: usd(latest(value)), values: value });
+    const value = supply.map((amount, day) => amount * prices[day]);
+    items.push({ label: 'Value on chain', value: usd(latest(value)), values: from(value, start), floor: CHANGE_FLOOR });
   }
   return tiles(items).replace('class="tiles"', 'class="tiles fit"');
 }
@@ -117,7 +118,7 @@ export function tokenPage(input) {
   const body = `        <p class="lead">${escapeHtml(ticker)} is ${stock ? 'a stock token' : 'a token'} on <a href="/dex/${chain.slug}">${chain.name}</a>. This page shows its price from on-chain pools, where its liquidity sits and the pools that hold it.</p>
         <p class="asof">On-chain data from ${longDate(date)}, 00:00 UTC. Changes next to the figures cover 30 days. ${reuseLine}</p>
         ${facts(input, pools.filter(({ value }) => latest(value) >= COUNTED_POOL).length)}
-        ${topTiles(input, totals, stock)}
+        ${topTiles(input, totals, stock, start)}
         ${plotted ? `<div class="section-head"><h2 id="trends">Price and liquidity</h2>${ranges()}</div>
           <div class="cards">
           ${latest(price) > 0 ? chartCard('price', window, charts.price, `From the pool that sets the price each day. A day without a deep enough pool shows the last price for up to a week, then zero.`) : ''}
