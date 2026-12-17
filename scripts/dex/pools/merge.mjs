@@ -27,8 +27,8 @@ const LONGEST = 12;
 /** A fee is in millionths; DODO private pools can set the whole of it, more is no fee. */
 const WHOLE = 1_000_000;
 /** Cyrillic and Greek capitals that look like Latin ones, so that a copied ticker is found. */
-const LOOKALIKE = new Map([...'АВСЕНІЈКМОРЅТХУ'].map((letter, index) => [letter, 'ABCEHIJKMOPSTXY'[index]])
-  .concat([...'ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ'].map((letter, index) => [letter, 'ABEZHIKMNOPTYX'[index]])));
+const LOOKALIKE = new Map([...'АВСЕНІЈКМОРЅТХУ'].map((letter, index) => /** @type {[string, string]} */ ([letter, 'ABCEHIJKMOPSTXY'[index]]))
+  .concat([...'ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ'].map((letter, index) => /** @type {[string, string]} */ ([letter, 'ABEZHIKMNOPTYX'[index]]))));
 /** @param {string} name */
 const fold = (name) => [...name.toUpperCase()].map((letter) => LOOKALIKE.get(letter) ?? letter).join('');
 

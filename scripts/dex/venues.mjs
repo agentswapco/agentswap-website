@@ -1,5 +1,5 @@
 /* Public names and pool designs for the exchange ids returned by the Smart Router catalog.
- * Exports: DESIGNS, UNREAD, designOf, describeVenues, venueName. Dependencies: none; an unknown id stops the snapshot. */
+ * Exports: DESIGNS, UNREAD, designOf, describeVenues, venueName, venueNames. Dependencies: none; an unknown id stops the snapshot. */
 // @ts-check
 
 export const DESIGNS = {
@@ -11,6 +11,7 @@ export const DESIGNS = {
   weighted: 'Weighted and stable pools',
   curve: 'StableSwap and CryptoSwap',
   oracle: 'Oracle-priced',
+  pmm: 'Proactive market maker',
 };
 
 /** @typedef {keyof typeof DESIGNS} Design */
@@ -46,6 +47,7 @@ const VENUES = {
   KinetixV2: ['Kinetix V2', 'product'], ScaleV2: ['Scale V2', 'mixed'],
   Camelot: ['Camelot V3', 'concentrated'], CamelotV4: ['Camelot V4 (Algebra)', 'concentrated'], CamelotV2: ['Camelot V2', 'mixed'],
   ChronosV2: ['Chronos V2', 'mixed'], Zyberswap: ['Zyberswap V3 (Algebra)', 'concentrated'], DeltaSwap: ['DeltaSwap V2', 'product'],
+  DODO: ['DODO', 'pmm'], Ambient: ['Ambient', 'concentrated'], FluidDex: ['Fluid', 'concentrated'],
 };
 
 /** Exchanges that are measured or known to run on a chain but have no id in the catalog.
@@ -72,13 +74,16 @@ export function designOf(name) {
 /** Forks whose brand is not identified; they are counted, not named. */
 const UNNAMED = new Set(['BscV2Clone', 'BscV2Dd538e', 'UniV3ForkBase']);
 
-/** The public name of the exchange of one pool. An id that stands for several exchanges on the chain gives all of them, an
- * unknown id itself. @param {number} chainId @param {string} id */
-export function venueName(chainId, id) {
-  if (UNNAMED.has(id)) return 'Unnamed fork';
+/** The public names an id can stand for on a chain: several where forks share it, an unknown id itself.
+ * @param {number} chainId @param {string} id @returns {string[]} */
+export function venueNames(chainId, id) {
+  if (UNNAMED.has(id)) return ['Unnamed fork'];
   const venues = CHAIN_VENUES[chainId]?.[id] ?? (VENUES[id] && [VENUES[id]]);
-  return venues ? venues.map(([name]) => name).join(' or ') : id;
+  return venues ? venues.map(([name]) => name) : [id];
 }
+
+/** The public name of the exchange of one pool. @param {number} chainId @param {string} id */
+export const venueName = (chainId, id) => venueNames(chainId, id).join(' or ');
 
 /** Deduplicates catalog ids into named exchanges, in alphabetical order.
  * @param {number} chainId @param {string[]} ids @returns {{ venues: { name: string, design: Design }[], unnamedForks: number }} */

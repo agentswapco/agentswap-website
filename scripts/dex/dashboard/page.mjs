@@ -21,10 +21,11 @@ import { exchangeTable, latest, poolTable, tokenTable } from './rows.mjs';
 
 const POOLS_LISTED = 100;
 
-/** @param {Chain} [current] None on the page for all chains */
+/** @param {Chain | 'exchanges'} [current] None on the page for all chains */
 export function chainTabs(current) {
-  const links = CHAINS.map((chain) => `<a href="/dex/${chain.slug}"${chain === current ? ' aria-current="page"' : ''}>${chain.name}</a>`);
-  return `<nav class="tabs" aria-label="Chains"><a href="/dex/"${current ? '' : ' aria-current="page"'}>All chains</a>${links.join('')}</nav>`;
+  const here = (/** @type {boolean} */ yes) => (yes ? ' aria-current="page"' : '');
+  const links = CHAINS.map((chain) => `<a href="/dex/${chain.slug}"${here(chain === current)}>${chain.name}</a>`);
+  return `<nav class="tabs" aria-label="DEX data"><a href="/dex/"${here(!current)}>All chains</a>${links.join('')}<a href="/dex/exchanges"${here(current === 'exchanges')}>Exchanges</a></nav>`;
 }
 
 /** Range buttons for every chart on the page; hidden until the script is ready. */
@@ -76,7 +77,7 @@ function chartGrid({ days, charts, pairs, fees }, notes) {
 /** @param {Chain} chain @param {Row} row @param {ExchangeRow[]} exchanges @param {string} note Below the exchange table @param {string} method */
 function reference(chain, row, exchanges, note, method) {
   return `<div class="cards">
-          <section class="card" aria-labelledby="exchanges"><h2 id="exchanges">Exchanges on ${chain.name}</h2>${exchangeTable(exchanges)}${note}</section>
+          <section class="card" aria-labelledby="exchanges"><h2 id="exchanges">Exchanges on ${chain.name}</h2>${exchangeTable(exchanges)}${note}<p class="note"><a href="/dex/exchanges">Compare the exchanges of all chains</a>, with pool counts and fee tiers.</p></section>
           <div class="stack">
           <section class="card" aria-labelledby="designs"><h2 id="designs">Tracked pools by design</h2>${designTable(row)}</section>
           <section class="card" aria-labelledby="before"><h2 id="before">Before you trade</h2>

@@ -34,6 +34,7 @@ const DESIGN_NOTES = `<section class="card" aria-labelledby="types"><h2 id="type
             <li><strong>Stable and weighted pools.</strong> Tuned for tokens that trade near the same value, or for baskets with fixed weights.</li>
             <li><strong>Liquidity bins.</strong> Liquidity sits in small price steps, so a trade that stays inside one step keeps the same price.</li>
             <li><strong>Oracle-priced.</strong> The pool quotes from an outside price feed instead of only its own balances.</li>
+            <li><strong>Proactive market maker.</strong> The pool quotes around a reference price that its owner or its settings set, and keeps most of its depth near that price.</li>
           </ul>
         </section>`;
 
@@ -146,6 +147,7 @@ export function hubPage(chains, catalogDate) {
         <section class="wide" aria-labelledby="exchanges">
           <div class="section-head"><h2 id="exchanges">Exchanges</h2></div>
           ${exchangeTable(exchanges)}
+          <p class="note"><a href="/dex/exchanges">Compare all exchanges</a>, with their pool counts, the Smart Router's estimates and the fee tiers of their largest pools.</p>
           ${exchangeNote(shared, 'the ETH or BNB, main stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin", [...new Set(chains.flatMap(({ chain }) => UNREAD[chain.id]))])}
         </section>
         <section class="wide" aria-labelledby="largest-pools">
