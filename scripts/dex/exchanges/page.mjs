@@ -31,13 +31,19 @@ const money = (value) => (value === null ? DASH : { html: usd(value), sort: valu
 /** @param {number | null} value @returns {Cell} */
 const number = (value) => (value === null ? DASH : { html: count(value), sort: value });
 
+/** The design under the name, shorter where the full one would widen the table. @param {Exchange} exchange */
+const nameCell = ({ name, design }) => {
+  const label = design === 'singleton' ? 'Concentrated liquidity, one contract' : design ? DESIGNS[design] : '';
+  return { html: `<b>${escapeHtml(shown(name))}</b>${label ? `<span class="id">${label}</span>` : ''}` };
+};
+
 /** @param {Exchange} exchange @returns {Cell[]} */
-function row({ name, design, chains, pools, valued, estimate, measured, largest }) {
+function row(exchange) {
+  const { chains, pools, valued, estimate, measured, largest } = exchange;
   const present = chains.map(({ chain }) => chain);
   return [
-    { html: `<b>${escapeHtml(shown(name))}</b>` },
-    { html: design ? DESIGNS[design] : '–' },
-    { html: present.length > 2 ? `<span title="${present.join(', ')}">${present.length} chains</span>` : present.join(', ') },
+    nameCell(exchange),
+    { html: present.length > 1 ? `<span title="${present.join(', ')}">${present.length} chains</span>` : present.join(''), sort: present.length },
     number(pools), number(valued), money(estimate),
     ...(measured ? [money(latest(measured)), { html: delta(measured, 30, CHANGE_FLOOR), sort: ratio(measured, 30, CHANGE_FLOOR) }, { html: sparkline(thin(measured)) }]
       : [DASH, DASH, { html: '' }]),
@@ -47,7 +53,7 @@ function row({ name, design, chains, pools, valued, estimate, measured, largest 
 
 /** @param {Exchange[]} exchanges */
 function allTable(exchanges) {
-  const head = [{ text: 'Exchange' }, { text: 'Pool design', left: true }, { text: 'Chains', left: true }, { text: 'Pools' }, { text: 'With a value' },
+  const head = [{ text: 'Exchange' }, { text: 'Chains', left: true }, { text: 'Pools' }, { text: 'With a value' },
     { text: 'Estimate' }, { text: 'Measured' }, { text: '30d' }, { text: '90-day measured', plain: true }, { text: 'Largest pool', left: true, plain: true }];
   return dataTable('all-exchanges', head, exchanges.map(row), 'exchanges');
 }
