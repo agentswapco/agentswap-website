@@ -110,7 +110,8 @@ export async function buildDexPages(destination) {
   await writeFile(join(directory, 'snapshot.json'), snapshot);
   const days = shared[0].model.days;
   const exchanges = exchangeDetails(venues).map((detail) => ({ path: detail.path, html: exchangePage(detail, days), indexed: true }));
-  const taxed = taxPages(own.map(({ chain, source, model }, index) => ({ chain, list: taxes[index], names: names[source.chainId] ?? {},
+  const taxed = taxPages(own.map(({ chain, source, model }, index) => ({ chain, list: taxes[index],
+    names: { ...Object.fromEntries((lists[index]?.top_pools ?? []).flatMap(({ tokens }) => tokens.map(({ address, symbol }) => [address, { symbol }]))), ...names[source.chainId] },
     pages: new Map(model.details.map(({ address, ticker, path }) => [address, { ticker, path }])) })));
   const measured = taxes.map((list) => new Map((list?.tokens ?? []).map((row) => [row.token, row])));
   await extendSitemap(destination, await writePages(destination, [...tokenPages(own, measured), ...exchanges, ...taxed]), days[days.length - 1]);

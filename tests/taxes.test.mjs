@@ -56,7 +56,7 @@ test('a tax page cleans names, marks a copied ticker, links by address and shows
     { chain: CHAINS.find(({ slug }) => slug === 'arbitrum'), list: null, pages: new Map(), names: {} }];
   const [hub, base, arbitrum] = taxPages(chains);
   assert.deepEqual([hub.path, base.path, arbitrum.path, base.indexed, arbitrum.indexed], ['/dex/taxes', '/dex/taxes/base', '/dex/taxes/arbitrum', true, false]);
-  assert.match(base.html, new RegExp(`<b><a href="/dex/base/aaa">AAA</a></b></th><td class="left"><code class="address">${A(2)}</code></td><td data-value="250">2.5%</td><td data-value="1">all 3</td>`));
+  assert.match(base.html, new RegExp(`<b><a href="/dex/base/aaa">AAA</a></b></th><td data-value="250">2.5%</td><td data-value="1">all 3</td><td class="left"><code class="address">${A(2)}</code></td>`));
   assert.match(base.html, /<b>USDС<\/b><span class="id">not the listed USDC<\/span>/, 'a look-alike name says that it is another token');
   assert.match(base.html, /<b>scriptalert1…<\/b>/);
   assert.match(base.html, /<b>NAMED<\/b>/, 'a name read from the contract fills a missing one');

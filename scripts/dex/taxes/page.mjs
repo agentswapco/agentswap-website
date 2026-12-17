@@ -12,7 +12,7 @@ import { count } from '../tables.mjs';
 /** @typedef {import('./list.mjs').TaxRow} TaxRow */
 /** @typedef {import('./list.mjs').TaxList} TaxList */
 /** @typedef {import('../chains.mjs').Chain} Chain */
-/** `pages` are the token pages of the chain by address, `names` the names read from token contracts.
+/** `pages` are the token pages of the chain by address, `names` the names in the list of the largest pools or read from token contracts.
  * @typedef {{ chain: Chain, list: TaxList | null, pages: Map<string, { ticker: string, path: string }>, names: Record<string, { symbol: string | null }> }} TaxChain */
 
 const HUB = '/dex/taxes';
@@ -42,12 +42,12 @@ function tokenCell({ pages, names }, { token, symbol }) {
 function taxTable(chains, keep, withChain) {
   const rows = chains.flatMap((chain) => (chain.list?.tokens ?? []).filter((row) => keep(chain, row)).map((row) => ({ chain, row })))
     .sort((a, b) => b.row.pools - a.row.pools || b.row.tax_bps - a.row.tax_bps).slice(0, ROWS);
-  const head = [{ text: 'Token' }, ...(withChain ? [{ text: 'Chain', left: true }] : []), { text: 'Contract', left: true, plain: true },
-    { text: 'Tax' }, { text: 'Pools' }, { text: 'Measured' }, { text: 'Method', left: true }];
+  const head = [{ text: 'Token' }, { text: 'Tax' }, { text: 'Pools' }, ...(withChain ? [{ text: 'Chain', left: true }] : []),
+    { text: 'Contract', left: true, plain: true }, { text: 'Measured' }, { text: 'Method', left: true }];
   return { shown: rows.length, html: dataTable('taxes', head, rows.map(({ chain, row }) => [
-    { html: tokenCell(chain, row) }, ...(withChain ? [{ html: `<a href="${taxPath(chain.chain)}">${chain.chain.name}</a>` }] : []),
-    { html: `<code class="address">${row.token}</code>` }, { html: rate(row.tax_bps), sort: row.tax_bps },
-    { html: reach(row), sort: row.taxed_pools }, { html: day(row.measured_at), sort: row.measured_at }, { html: METHODS[row.evidence] },
+    { html: tokenCell(chain, row) }, { html: rate(row.tax_bps), sort: row.tax_bps }, { html: reach(row), sort: row.taxed_pools },
+    ...(withChain ? [{ html: `<a href="${taxPath(chain.chain)}">${chain.chain.name}</a>` }] : []),
+    { html: `<code class="address">${row.token}</code>` }, { html: day(row.measured_at), sort: row.measured_at }, { html: METHODS[row.evidence] },
   ]), 'tokens') };
 }
 
