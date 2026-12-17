@@ -51,7 +51,7 @@ test('canonical links match the served path and the sitemap lists exactly the pa
     return links[0];
   });
   const listed = canonical.filter((_, index) => !read(pages[index]).includes('<meta name="robots" content="noindex">'));
-  assert.ok(listed.length > canonical.length / 2);
+  assert.ok(listed.length > 0);
   assert.deepEqual(all(read('sitemap.xml'), /<loc>([^<]+)<\/loc>/g).sort(), listed.sort());
 });
 

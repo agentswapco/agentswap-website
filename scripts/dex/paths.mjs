@@ -19,8 +19,8 @@ export const exchangeLink = (label) => label.split(' or ').map((name) => {
   return path ? `<a href="${path}">${escapeHtml(name)}</a>` : escapeHtml(name);
 }).join(' or ');
 
-/** The page of every token of a chain, by token address. Tickers that give the same slug add the start of the address;
- * a ticker without letters or digits gets no page. @param {string} chain Chain slug @param {{ address: string, ticker: string }[]} tokens
+/** The page of every token of a chain, by token address. Tickers that give the same slug, or the slug "index" that a static host
+ * serves as the folder, add the start of the address; a ticker without letters or digits gets no page. @param {string} chain Chain slug @param {{ address: string, ticker: string }[]} tokens
  * @returns {Map<string, string>} */
 export function tokenPaths(chain, tokens) {
   /** @type {Map<string, number>} */
@@ -29,6 +29,6 @@ export function tokenPaths(chain, tokens) {
   return new Map(tokens.flatMap(({ address, ticker }) => {
     const slug = slugOf(ticker);
     if (!slug) return [];
-    return [/** @type {[string, string]} */ ([address, `/dex/${chain}/${(uses.get(slug) ?? 0) > 1 ? `${slug}-${address.slice(2, 8).toLowerCase()}` : slug}`])];
+    return [/** @type {[string, string]} */ ([address, `/dex/${chain}/${(uses.get(slug) ?? 0) > 1 || slug === 'index' ? `${slug}-${address.slice(2, 8).toLowerCase()}` : slug}`])];
   }));
 }

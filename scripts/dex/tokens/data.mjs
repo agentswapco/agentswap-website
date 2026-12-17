@@ -10,9 +10,10 @@ import { carry, latest } from '../onchain/prices.mjs';
 /** @typedef {import('../onchain/sources.mjs').Source} Source */
 /** @typedef {import('../onchain/prices.mjs').Valued} Valued */
 /** @typedef {{ pair: string, exchange: string, fee: string, value: number[] }} TokenPool */
-/** `price` is zero on days without a pool deep enough; a dollar stablecoin counts as one dollar. `held` is the part of the token held by each exchange that keeps all
+/** `price` is zero on days without a pool deep enough, and repeats the last one for up to a week; a dollar stablecoin counts as one
+ * dollar. `fresh` says whether the last day has a reading of its own. `dollar` marks a dollar stablecoin. `held` is the part of the token held by each exchange that keeps all
  * pools in one contract. `pools` leaves those out and is largest first.
- * @typedef {{ address: string, ticker: string, name: string, path: string, price: number[], supply: number[], liquidity: Chart,
+ * @typedef {{ address: string, ticker: string, name: string, path: string, price: number[], fresh: boolean, dollar: boolean, supply: number[], liquidity: Chart,
  *   held: Map<string, number[]>, pools: TokenPool[] }} TokenDetail */
 
 /** @param {Valued['pools']} vaults @param {string} address @param {boolean} native Whether the token is the wrapped native coin */
@@ -42,9 +43,11 @@ export function tokenDetails({ store, source, valued, labels, paths }) {
     /** @type {Chart} */
     const liquidity = { title: 'Pool liquidity by exchange', mode: 'stack', format: 'usd',
       series: topSeries(totalsBy(pools, ({ exchange }) => exchange, days), days, 'Other exchanges') };
+    const dollar = source.dollars.some((coin) => coin.address === address);
+    const readings = valued.price.get(address) ?? store.days.map(() => null);
     return [{
-      address, ticker, name: name ?? ticker, path, liquidity,
-      price: source.dollars.some((coin) => coin.address === address) ? store.days.map(() => 1) : carry(valued.price.get(address) ?? store.days.map(() => null)),
+      address, ticker, name: name ?? ticker, path, liquidity, dollar,
+      price: dollar ? store.days.map(() => 1) : carry(readings), fresh: dollar || readings[readings.length - 1] !== null,
       supply: carry(supply),
       held: heldBy(vaults, address, address === source.wrapped.address),
       pools: pools.map(({ pool, total }) => ({ pair: labels(pool).join('/'), exchange: pool.exchange, fee: feeLabel(pool), value: total })),

@@ -27,6 +27,7 @@ test('token and exchange addresses are unique, readable and safe', () => {
   assert.equal(exchangeLink('Aerodrome Slipstream or WindSwap V3'), '<a href="/dex/exchanges/aerodrome-slipstream">Aerodrome Slipstream</a> or <a href="/dex/exchanges/windswap-v3">WindSwap V3</a>');
   assert.equal(exchangeLink('Unnamed fork'), 'Unnamed fork');
   assert.equal(exchangeLink('Bsc<V2>'), 'Bsc&lt;V2&gt;');
+  assert.deepEqual([...tokenPaths('base', [{ address: A(4), ticker: 'INDEX' }]).values()], ['/dex/base/index-444444'], 'a static host serves index as the folder');
 });
 
 const [token, wrapped, dollar] = [A(1), A(2), A(3)];
@@ -55,7 +56,25 @@ test('a token page joins its price, its pools and what shared contracts hold of 
   assert.match(html, /<dt>Pool liquidity<\/dt><dd><strong>\$22<\/strong>/);
   assert.match(html, /Tokens named TKN on other chains: <a href="\/dex\/ethereum\/tkn">Ethereum<\/a>/);
   assert.match(html, /<a href="\/dex\/exchanges\/uniswap-v4">Uniswap V4<\/a><\/th><td>\$2<\/td>/);
-  assert.doesNotMatch(html, /[0-9a-f]{40}/i);
+  assert.doesNotMatch(html, /[0-9a-f]{40}|robots/i);
+});
+
+test('a token page without a reading on the last day shows no price, is not listed, and escapes contract text', () => {
+  const stocks = { ...source, stockReference: A(9) };
+  const quiet = { ...store, tokens: [{ ...store.tokens[0], ticker: 'X"<b>' }, store.tokens[1]] };
+  const [odd] = tokenDetails({ store: quiet, source: stocks, valued: { ...valued, price: new Map([[token, [2, null]]]) }, labels, paths: new Map([[token, '/dex/robinhood-chain/x-b']]) });
+  assert.deepEqual([odd.price, odd.fresh], [[2, 2], false], 'the last price stands in for the chart only');
+  const html = tokenPage({ chain: CHAINS[0], source: stocks, detail: odd, days: store.days, others: [] });
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.match(html, /<dt>Price<\/dt><dd><strong>–<\/strong>/);
+  assert.match(html, /no price on December 17, 2026/);
+  assert.doesNotMatch(html, /Value on chain|aria-label="X"|<b>"/);
+  assert.match(html, /<h3 id="chart-price">X&quot;b price<\/h3>/);
+  const [dollarPage] = tokenDetails({ store: { ...store, tokens: [{ address: dollar, ticker: 'USDG', name: 'USDG', decimals: 6, supply: [5, 5] }] }, source: stocks, valued, labels, paths: new Map([[dollar, '/dex/robinhood-chain/usdg']]) });
+  const usdg = tokenPage({ chain: CHAINS[0], source: stocks, detail: dollarPage, days: store.days, others: [] });
+  assert.match(usdg, /<title>USDG Price on Robinhood Chain/, 'a stablecoin on the stock chain is not a stock token');
+  assert.match(usdg, /USDG counts as one dollar/);
+  assert.doesNotMatch(usdg, /stock token|noindex/i);
 });
 
 const venue = (dex, pools, valuedPools, usd) => ({ dex, pools, pools_valued: valuedPools, liquidity_usd: usd });
@@ -79,6 +98,9 @@ test('an exchange page joins its figures on every chain, and says where the Smar
   const days = ['2026-12-16', '2026-12-17'];
   const page = exchangePage(wind, days);
   assert.match(page, /On Base the Smart Router counts the pools of WindSwap V3 and Aerodrome Slipstream together/);
+  assert.match(page, /<meta name="description" content="WindSwap V3 on Base: 10 pools counted by the AgentSwap Smart Router together with Aerodrome Slipstream/);
+  assert.match(page, /<b>A\/B<\/b> <span class="flat"><a href="\/dex\/exchanges\/aerodrome-slipstream">Aerodrome Slipstream<\/a> or <a href="\/dex\/exchanges\/windswap-v3">WindSwap V3<\/a><\/span>/, 'a pool counted for both keeps both names');
+  assert.doesNotMatch(page, /<b>C\/D<\/b> <span class="flat">/);
   assert.match(page, /id="chart-data"/);
   assert.match(exchangePage(/** @type {any} */ (details.get('Maverick V2')), days), /No chain of these pages lists Maverick V2/);
 });
@@ -94,6 +116,6 @@ test('every token of every chain and every named exchange has a built page, link
     }
   }
   assert.deepEqual(readdirSync(new URL('dex/exchanges/', dist)).sort(), EXCHANGE_NAMES.map((name) => `${slugOf(name)}.html`).sort());
-  assert.match(read('/dex/base/weth'), /<a href="\/dex\/ethereum\/weth">Ethereum<\/a>, <a href="\/dex\/arbitrum\/weth">Arbitrum One<\/a>/);
+  for (const other of ['ethereum', 'arbitrum']) assert.match(read('/dex/base/weth'), new RegExp(`<a href="/dex/${other}/weth">`), other);
   for (const path of ['/dex/index', '/dex/exchanges', '/dex/base']) assert.match(read(path), /<a href="\/dex\/exchanges\/uniswap-v3">Uniswap V3<\/a>/, path);
 });

@@ -10,6 +10,7 @@ import { CHANGE_FLOOR, dataTable, latest, moves, pairCell, ratio, trendCell, val
 import { sparkline } from '../../../js/dex/chart.js';
 import { CHAINS } from '../chains.mjs';
 import { count, longDate } from '../tables.mjs';
+import { exchangeLink } from '../paths.mjs';
 import { DESIGNS } from '../venues.mjs';
 import { aboutCard } from './notes.mjs';
 
@@ -30,7 +31,9 @@ const total = (values) => (values.some((value) => value !== null) ? values.reduc
 
 /** Measured liquidity stacked by chain, in the order of the chain tabs. @param {Presence[]} chains @param {number} days @returns {Chart | null} */
 function liquidityChart(chains, days) {
-  const series = chains.flatMap(({ chain, measured }) => (measured ? [{ name: chain.name, color: COLORS[Math.max(0, CHAINS.findIndex(({ id }) => id === chain.id)) % COLORS.length], values: measured.slice(-days) }] : []));
+  /** A chain read for fewer days starts with zeros, so that every series ends on the same day. @param {number[]} values */
+  const fit = (values) => [...new Array(Math.max(0, days - values.length)).fill(0), ...values.slice(-days)];
+  const series = chains.flatMap(({ chain, measured }) => (measured ? [{ name: chain.name, color: COLORS[Math.max(0, CHAINS.findIndex(({ id }) => id === chain.id)) % COLORS.length], values: fit(measured) }] : []));
   return series.length ? { title: 'Measured liquidity by chain', mode: 'stack', format: 'usd', series } : null;
 }
 
@@ -38,9 +41,9 @@ function liquidityChart(chains, days) {
 function chainTable(chains) {
   const head = [{ text: 'Chain' }, { text: 'Pools' }, { text: 'With a value' }, { text: 'Estimate' }, { text: 'Share of the chain' },
     { text: 'Measured' }, { text: '30d' }, { text: '90-day measured', plain: true }];
-  const rows = chains.map(({ chain, pools, valued, estimate, share, measured }) => [
-    { html: `<a href="/dex/${chain.slug}">${chain.name}</a>` }, cell(pools, count), cell(valued, count),
-    valued === 0 ? DASH : cell(estimate, usd), cell(share, percent),
+  const rows = chains.map(({ chain, pools, valued, estimate, share, measured, together }) => [
+    { html: `<a href="/dex/${chain.slug}">${chain.name}</a>${together.length ? `<span class="id">with ${escapeHtml(list(together))}</span>` : ''}` }, cell(pools, count), cell(valued, count),
+    valued === 0 ? DASH : cell(estimate, usd), valued === 0 ? DASH : cell(share, percent),
     ...(measured ? [cell(latest(measured), usd), { html: delta(measured, 30, CHANGE_FLOOR), sort: ratio(measured, 30, CHANGE_FLOOR) }, { html: sparkline(thin(measured)) }]
       : [DASH, DASH, { html: '' }]),
   ]);
@@ -52,7 +55,8 @@ function poolTable(pools) {
   const head = [{ text: 'Pair' }, { text: 'Chain', left: true }, { text: 'Fee' }, { text: 'Liquidity' }, { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
   const rows = pools.slice(0, POOLS_SHOWN).map((pool) => {
     const pair = pairCell(pool);
-    return [{ html: `${pair.html}${pool.hook ? ' <span class="flat">with hook</span>' : ''}` }, { html: `<a href="/dex/${pool.chain.slug}">${pool.chain.name}</a>` },
+    const joint = pool.exchange.includes(' or ') ? ` <span class="flat">${exchangeLink(pool.exchange)}</span>` : '';
+    return [{ html: `${pair.html}${pool.hook ? ' <span class="flat">with hook</span>' : ''}${joint}` }, { html: `<a href="/dex/${pool.chain.slug}">${pool.chain.name}</a>` },
       { html: escapeHtml(pool.fee), sort: Number.parseFloat(pool.fee) || 0 }, valueCell(pool), ...moves(pool.value), trendCell(pool.value)];
   });
   return dataTable('pools', head, rows, 'pools');
@@ -85,15 +89,20 @@ export function exchangePage(detail, days) {
   const date = days[days.length - 1];
   const chart = liquidityChart(chains, days.length);
   const measured = chart ? chart.series[0].values.map((_, day) => chart.series.reduce((sum, { values }) => sum + values[day], 0)) : null;
-  const estimate = total(chains.map(({ estimate: value }) => value));
+  const valued = total(chains.map(({ valued: value }) => value));
+  const estimate = valued ? total(chains.map(({ estimate: value }) => value)) : null;
   const counted = total(chains.map(({ pools: value }) => value));
+  const others = [...new Set(chains.flatMap(({ together }) => together))];
+  const jointly = others.length ? ` together with ${list(others)}` : '';
+  /** @param {string} value */
+  const marked = (value) => (others.length && value !== '–' ? `${value} <span class="flat">with ${escapeHtml(list(others))}</span>` : value);
   const where = list(chains.map(({ chain }) => chain.name));
   const heading = `${name} Pools and Liquidity`;
-  const figures = [counted === null ? '' : `${count(counted)} pools counted by the AgentSwap Smart Router`, estimate === null ? '' : `${usd(estimate)} estimated`,
+  const figures = [counted === null ? '' : `${count(counted)} pools counted by the AgentSwap Smart Router${jointly}`, estimate === null ? '' : `${usd(estimate)} estimated`,
     measured ? `${usd(latest(measured))} measured` : ''].filter(Boolean);
   const description = `${name}${where ? ` on ${where}` : ''}: ${figures.length ? `${figures.join(', ')}, and ` : ''}its largest pools and fee tiers.`;
-  const facts = [['Pool design', `<a href="/dex/#types">${DESIGNS[design]}</a>`], ['Chains', String(chains.length)], ['Pools', counted === null ? '–' : count(counted)],
-    ['With a value', cell(total(chains.map(({ valued }) => valued)), count).html], ['Estimate', estimate === null ? '–' : usd(estimate)], ['Measured', measured ? usd(latest(measured)) : '–']];
+  const facts = [['Pool design', `<a href="/dex/#types">${DESIGNS[design]}</a>`], ['Chains', String(chains.length)], ['Pools', marked(counted === null ? '–' : count(counted))],
+    ['With a value', marked(cell(valued, count).html)], ['Estimate', marked(estimate === null ? '–' : usd(estimate))], ['Measured', measured ? usd(latest(measured)) : '–']];
   const body = `        <p class="lead">${escapeHtml(name)} is a decentralized exchange${where ? ` on ${where}` : ''}. This page compares its pools and liquidity on each chain of the <a href="/dex/">DEX pages</a>; <a href="/dex/exchanges">the comparison page</a> puts it next to the other exchanges.</p>
         <p class="asof">On-chain data from ${longDate(date)}, 00:00 UTC. Changes next to the figures cover 30 days. ${reuseLine}</p>
         <dl class="facts fit">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>
@@ -104,7 +113,7 @@ export function exchangePage(detail, days) {
         </section>
         <div class="cards">
           ${chart ? chartCard('liquidity', days, chart, 'Read here every day at 00:00 UTC: both sides of the pools that pair a listed token with the chain\'s own coin or a dollar stablecoin.') : ''}
-          ${pools.length ? `<section class="card" aria-labelledby="fees"><h2 id="fees">Fee tiers of its largest pools</h2>${feeTable(pools)}<p class="note">Liquidity of the pools below by fee. Variable means that the pool has no fixed fee tier: its fee can change.</p></section>` : ''}
+          ${pools.length ? `<section class="card" aria-labelledby="fees"><h2 id="fees">Fee tiers of its largest pools</h2>${feeTable(pools)}<p class="note">Liquidity of the pools below by fee${jointly ? `, including those the Smart Router counts${jointly}` : ''}. Variable means that the pool has no fixed fee tier: its fee can change.</p></section>` : ''}
         </div>
         <section class="wide" aria-labelledby="largest-pools">
           <div class="section-head"><h2 id="largest-pools">Largest pools</h2></div>

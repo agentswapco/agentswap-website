@@ -45,14 +45,15 @@ function stackTable(chart) {
   return miniTable('<th scope="col">Name</th><th scope="col">Value</th><th scope="col">Share</th><th scope="col">30d</th>', rows);
 }
 
-/** @param {Chart} chart */
+/** A zero stands for a day without a reading, so it is not shown as a reading or a low. @param {Chart} chart */
 function lineTable({ series: [{ values }], format }) {
   const show = FORMATS[format];
   const now = values[values.length - 1];
-  /** @type {[string, number][]} */
+  const known = values.filter((value) => value > 0);
+  /** @type {[string, number | undefined][]} */
   const readings = [['7 days ago', values[values.length - 8]], ['30 days ago', values[values.length - 31]],
-    [`${values.length}-day high`, Math.max(...values)], [`${values.length}-day low`, Math.min(...values)]];
-  const rows = readings.filter(([, value]) => value !== undefined).map(([name, value]) =>
+    [`${values.length}-day high`, known.length ? Math.max(...known) : undefined], [`${values.length}-day low`, known.length ? Math.min(...known) : undefined]];
+  const rows = readings.flatMap(([name, value]) => (value ? [/** @type {[string, number]} */ ([name, value])] : [])).map(([name, value]) =>
     `<tr><th scope="row">${name}</th><td>${show(value)}</td><td>${delta([value, now], 1)}</td></tr>`);
   return miniTable('<th scope="col">Reading</th><th scope="col">Value</th><th scope="col">Change since</th>', rows);
 }
@@ -60,9 +61,10 @@ function lineTable({ series: [{ values }], format }) {
 /** @param {string} id @param {string[]} days @param {Chart} chart @param {string} note */
 export function chartCard(id, days, chart, note) {
   const all = totals(chart);
-  const label = `${chart.title}, ${days.length} daily readings. Latest values are in the table below.`;
+  const title = escapeHtml(chart.title);
+  const label = `${title}, ${days.length} daily readings. Latest values are in the table below.`;
   return `<section class="card" aria-labelledby="chart-${id}">
-            <h3 id="chart-${id}">${chart.title}</h3>
+            <h3 id="chart-${id}">${title}</h3>
             <p class="headline"><strong>${FORMATS[chart.format](all[all.length - 1])}</strong> ${delta(all, MONTH)} <span class="flat">30d</span></p>
             <div class="plot" data-chart="${id}" role="img" aria-label="${label}" tabindex="0">${plot(days, chart)}</div>
             ${chart.mode === 'stack' ? stackTable(chart) : lineTable(chart)}
