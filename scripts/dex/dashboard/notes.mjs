@@ -1,5 +1,6 @@
 /* Notes that several data pages share: how exchanges are measured, and how the figures may be reused.
- * Exports: list, poolNote, exchangeNote, catalogNote, reuseLine, reuseCard, credit. Dependencies: tables. */
+ * Exports: list, poolNote, hubPoolNote, exchangeNote, catalogNote, reuseLine, reuseCard, credit and the ListNote type.
+ * Dependencies: tables, rows. */
 // @ts-check
 import { longDate } from '../tables.mjs';
 import { CHANGE_FLOOR } from './rows.mjs';
@@ -10,8 +11,30 @@ export const list = (names, word = 'and') => (names.length < 2 ? names.join('') 
 /** @param {string[]} shared Exchanges that keep all pools in one contract */
 const oneContract = (shared) => `${list(shared)} ${shared.length > 1 ? 'keep' : 'keeps'} all pools in one contract`;
 
-/** @param {string[]} shared */
-export const poolNote = (shared) => `<p class="note">${oneContract(shared)}, so ${shared.length > 1 ? 'their' : 'its'} pools are not listed one by one. Exchanges shown with a dash in the exchange table have no measured pool. A change is left out when the pool held less than $${CHANGE_FLOOR.toLocaleString('en-US')} at the time.</p>`;
+const floor = `A change is left out when the pool held less than $${CHANGE_FLOOR.toLocaleString('en-US')} at the time.`;
+/** `time` is the list's, in unix seconds; `singletons` the exchanges whose pools share one contract; `unread` those not read.
+ * @typedef {{ time: number, native: string, wrapped: string, singletons: string[], unread: string[] }} ListNote */
+
+/** @param {number} time Unix seconds */
+const listTime = (time) => {
+  const iso = new Date(time * 1000).toISOString();
+  return `${iso.slice(11, 16)} UTC on ${longDate(iso.slice(0, 10))}`;
+};
+
+/** Without a list of the largest pools the table has only the pools read here. @param {string[]} shared @param {ListNote | null} pools */
+export function poolNote(shared, pools) {
+  if (!pools) return `<p class="note">${oneContract(shared)}, so ${shared.length > 1 ? 'their' : 'its'} pools are not listed one by one. Exchanges shown with a dash in the exchange table have no measured pool. ${floor}</p>`;
+  const { time, native, wrapped, singletons, unread } = pools;
+  const one = singletons.length ? ` ${list(singletons)} ${singletons.length > 1 ? 'keep' : 'keeps'} all pools in one contract: there the amounts of a pool are worked out from its liquidity positions, and ${native} is shown as ${wrapped}.` : '';
+  const missing = unread.length ? ` ${list(unread)} ${unread.length > 1 ? 'are' : 'is'} not in the list.` : '';
+  return `<p class="note">Pools of the listed tokens are read with the rest of this page and have a daily history. The other rows come from the AgentSwap Smart Router's list of the 500 largest pools on the chain at ${listTime(time)}: one reading each, valued with the prices on this page. * marks a pool with a token that has no price here, shown at the Smart Router's own estimate.${one}${missing}</p>
+          <p class="note">A short id tells apart pools that look the same, and a token named like a listed one shows the start and end of its address. Names of other tokens come from their contracts and are not checked. ${floor}</p>`;
+}
+
+/** @param {string[]} shared @param {boolean} listed Whether any chain has a list of the largest pools */
+export const hubPoolNote = (shared, listed) => (listed
+  ? `<p class="note">Pools of the listed tokens are read with the rest of this page. The others come from the AgentSwap Smart Router's daily lists of the largest pools, one reading each. * marks a pool with a token that has no price here, shown at the Smart Router's own estimate. Each chain page gives the time of its list. ${floor}</p>`
+  : poolNote(shared, null));
 
 /** @param {string[]} shared @param {string} counted The assets counted in a shared contract @param {string} others The pools counted for the other exchanges @param {string[]} unread Exchanges named without being read */
 export const exchangeNote = (shared, counted, others, unread) => `<p class="note">${oneContract(shared)}. ${shared.length > 1 ? 'Their figures count' : 'Its figure counts'} ${counted} held there, not other tokens. The other figures cover ${others}. A dash under Liquidity means that no pool is measured${unread.length ? `, as for ${list(unread)}, which ${unread.length > 1 ? 'are' : 'is'} not read here` : ''}. A dash under a change means that the earlier figure was below $${CHANGE_FLOOR.toLocaleString('en-US')} or is missing.</p>`;

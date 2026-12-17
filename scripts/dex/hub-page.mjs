@@ -6,9 +6,9 @@ import { compact, percent, price, usd } from '../../js/dex/format.js';
 import { escapeHtml, renderPage } from '../page-shell.mjs';
 import { chartCard, delta, thin, tiles, totals } from './dashboard/cards.mjs';
 import { exchangeRows } from './dashboard/exchanges.mjs';
-import { catalogNote, exchangeNote, poolNote, reuseCard, reuseLine } from './dashboard/notes.mjs';
+import { catalogNote, exchangeNote, hubPoolNote, reuseCard, reuseLine } from './dashboard/notes.mjs';
 import { chainTabs, chartData, dataset, ranges } from './dashboard/page.mjs';
-import { dataTable, latest, moves, ratio } from './dashboard/rows.mjs';
+import { dataTable, exchangeCell, latest, moves, pairCell, ratio, trendCell, valueCell } from './dashboard/rows.mjs';
 import { count, longDate } from './tables.mjs';
 import { DESIGNS, UNREAD } from './venues.mjs';
 
@@ -102,9 +102,9 @@ function exchangeTable(exchanges) {
 function poolTable(chains) {
   const head = [{ text: 'Pair' }, { text: 'Chain', left: true }, { text: 'Exchange', left: true }, { text: 'Fee' }, { text: 'Liquidity' }, { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
   const rows = chains.flatMap(({ chain, model }) => model.pools.map((pool) => ({ ...pool, chain: chain.name })))
-    .sort((a, b) => latest(b.value) - latest(a.value)).slice(0, POOLS_LISTED).map(({ pair, chain, exchange, fee, value }) => [
-      { html: `<b>${escapeHtml(pair)}</b>` }, { html: chain }, { html: escapeHtml(exchange) }, { html: fee, sort: Number.parseFloat(fee) || 0 },
-      { html: usd(latest(value)), sort: latest(value) }, ...moves(value), { html: sparkline(thin(value)) },
+    .sort((a, b) => latest(b.value) - latest(a.value)).slice(0, POOLS_LISTED).map((pool) => [
+      pairCell(pool), { html: pool.chain }, exchangeCell(pool), { html: pool.fee, sort: Number.parseFloat(pool.fee) || 0 },
+      valueCell(pool), ...moves(pool.value), trendCell(pool.value),
     ]);
   return dataTable('pools', head, rows, 'pools');
 }
@@ -149,9 +149,9 @@ export function hubPage(chains, catalogDate) {
           ${exchangeNote(shared, 'the ETH or BNB, main stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin", [...new Set(chains.flatMap(({ chain }) => UNREAD[chain.id]))])}
         </section>
         <section class="wide" aria-labelledby="largest-pools">
-          <div class="section-head"><h2 id="largest-pools">Largest measured pools on all chains</h2></div>
+          <div class="section-head"><h2 id="largest-pools">Largest pools on all chains</h2></div>
           ${poolTable(chains)}
-          ${poolNote(shared)}
+          ${hubPoolNote(shared, chains.some(({ model }) => model.listedAt !== null))}
         </section>
         <div class="cards">
         ${DESIGN_NOTES}

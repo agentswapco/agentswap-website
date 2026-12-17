@@ -1,8 +1,9 @@
 /* Sortable tables of tokens, liquidity pools and exchanges.
- * Exports: dataTable, tokenTable, poolTable, exchangeTable, latest, ratio, moves, CHANGE_FLOOR and the Cell type. Dependencies: cards for changes, chart and format from js/dex, page-shell. */
+ * Exports: dataTable, tokenTable, poolTable, pairCell, exchangeCell, valueCell, trendCell, exchangeTable, latest, ratio, moves,
+ * CHANGE_FLOOR and the Cell type. Dependencies: cards for changes, chart and format from js/dex, page-shell. */
 // @ts-check
 import { sparkline } from '../../../js/dex/chart.js';
-import { percent, price, usd } from '../../../js/dex/format.js';
+import { compact, percent, price, usd } from '../../../js/dex/format.js';
 import { escapeHtml } from '../../page-shell.mjs';
 import { DESIGNS } from '../venues.mjs';
 import { delta, thin } from './cards.mjs';
@@ -65,19 +66,38 @@ export function tokenTable(tokens, stocks) {
   return dataTable('tokens', head, rows, 'tokens');
 }
 
+/** Pair, with the short id of a pool that looks like another. @param {PoolRow} pool @returns {Cell} */
+export const pairCell = ({ pair, id }) => ({ html: `<b>${escapeHtml(pair)}</b>${id ? ` <span class="id">${escapeHtml(id)}</span>` : ''}` });
+
+/** @param {PoolRow} pool @returns {Cell} */
+export const exchangeCell = ({ exchange, hook }) => ({ html: `${escapeHtml(exchange)}${hook ? ' <span class="flat">with hook</span>' : ''}` });
+
+/** An estimate carries a star that the note below the table explains. @param {PoolRow} pool @returns {Cell} */
+export const valueCell = ({ value, estimate }) => ({ html: `${usd(latest(value))}${estimate ? '<span class="mark">*</span>' : ''}`, sort: latest(value) });
+
+/** A trend needs two readings or more. @param {number[]} value @returns {Cell} */
+export const trendCell = (value) => ({ html: value.length > 1 ? sparkline(thin(value)) : '' });
+
+/** Token amounts; a tiny one is not shown as zero, an unknown one not at all. @param {PoolRow} pool @returns {Cell} */
+function heldCell({ held = [] }) {
+  const amount = (/** @type {number} */ value) => (value > 0 && value < 0.01 ? 'under 0.01' : compact(value));
+  return { html: held.map(({ ticker, amount: value }) => (value === null ? escapeHtml(ticker) : `${amount(value)} ${escapeHtml(ticker)}`)).join(' + ') };
+}
+
 /** Shares are of the liquidity in all pools, listed or not. @param {PoolRow[]} pools @param {number} listed */
 export function poolTable(pools, listed) {
   const all = pools.reduce((total, { value }) => total + latest(value), 0);
   const head = [{ text: 'Pair' }, { text: 'Exchange', left: true }, { text: 'Fee' }, { text: 'Liquidity' }, { text: 'Share' },
-    { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
-  const rows = pools.slice(0, listed).map(({ pair, exchange, fee, value }) => [
-    { html: `<b>${escapeHtml(pair)}</b>` },
-    { html: escapeHtml(exchange) },
-    { html: fee, sort: Number.parseFloat(fee) || 0 },
-    { html: usd(latest(value)), sort: latest(value) },
-    { html: percent(latest(value) / all), sort: latest(value) },
-    ...moves(value),
-    { html: sparkline(thin(value)) },
+    { text: 'Holdings', left: true, plain: true }, { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
+  const rows = pools.slice(0, listed).map((pool) => [
+    pairCell(pool),
+    exchangeCell(pool),
+    { html: pool.fee, sort: Number.parseFloat(pool.fee) || 0 },
+    valueCell(pool),
+    { html: percent(latest(pool.value) / all), sort: latest(pool.value) },
+    heldCell(pool),
+    ...moves(pool.value),
+    trendCell(pool.value),
   ]);
   return dataTable('pools', head, rows, 'pools');
 }

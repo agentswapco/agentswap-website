@@ -2,7 +2,7 @@
  * Exports: compact, usd, price, percent, change, axisValue, shortDate and FORMATS. Dependencies: none. */
 // @ts-check
 
-const UNITS = /** @type {const} */ ([[1e9, 'B'], [1e6, 'M'], [1e3, 'K']]);
+const UNITS = /** @type {const} */ ([[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]);
 
 /** Three significant digits with a unit from one thousand on. @param {number} value */
 export function compact(value) {

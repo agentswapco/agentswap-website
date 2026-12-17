@@ -1,5 +1,5 @@
 /* Public names and pool designs for the exchange ids returned by the Smart Router catalog.
- * Exports: DESIGNS, UNREAD, designOf, describeVenues. Dependencies: none; an unknown id stops the snapshot. */
+ * Exports: DESIGNS, UNREAD, designOf, describeVenues, venueName. Dependencies: none; an unknown id stops the snapshot. */
 // @ts-check
 
 export const DESIGNS = {
@@ -71,6 +71,14 @@ export function designOf(name) {
 
 /** Forks whose brand is not identified; they are counted, not named. */
 const UNNAMED = new Set(['BscV2Clone', 'BscV2Dd538e', 'UniV3ForkBase']);
+
+/** The public name of the exchange of one pool. An id that stands for several exchanges on the chain gives all of them, an
+ * unknown id itself. @param {number} chainId @param {string} id */
+export function venueName(chainId, id) {
+  if (UNNAMED.has(id)) return 'Unnamed fork';
+  const venues = CHAIN_VENUES[chainId]?.[id] ?? (VENUES[id] && [VENUES[id]]);
+  return venues ? venues.map(([name]) => name).join(' or ') : id;
+}
 
 /** Deduplicates catalog ids into named exchanges, in alphabetical order.
  * @param {number} chainId @param {string[]} ids @returns {{ venues: { name: string, design: Design }[], unnamedForks: number }} */

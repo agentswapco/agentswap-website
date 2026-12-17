@@ -1,7 +1,8 @@
-/* Turns one chain's saved readings into the figures, charts and table rows of its dashboard.
- * Exports: buildModel and the Model, TokenRow, PoolRow and Part types. Dependencies: onchain/prices. */
+/* Turns one chain's saved readings and its list of the largest pools into the figures, charts and table rows of its dashboard.
+ * Exports: buildModel and the Model, TokenRow, PoolRow and Part types. Dependencies: onchain/prices, pools/merge. */
 // @ts-check
 import { carry, latest, sum, valueStore } from '../onchain/prices.mjs';
+import { mergePools } from '../pools/merge.mjs';
 
 /** @typedef {import('../../../js/dex/chart.js').Chart} Chart */
 /** @typedef {import('../onchain/sources.mjs').Source} Source */
@@ -11,12 +12,14 @@ import { carry, latest, sum, valueStore } from '../onchain/prices.mjs';
 /** @typedef {Valued['pools'][number]} ValuedPool */
 /** `v4` is the part of the token held by Uniswap V4; `pools` and `main`, the largest one, leave out shared contracts.
  * @typedef {{ ticker: string, name: string, price: number[], supplyValue: number, liquidity: number, pools: number, v4: number, main: StoredPool | undefined, mainQuote: string }} TokenRow */
-/** @typedef {{ pair: string, exchange: string, fee: string, value: number[] }} PoolRow */
+/** @typedef {import('../pools/merge.mjs').PoolRow} PoolRow */
+/** @typedef {{ list: import('../pools/list.mjs').List | null, names: import('../pools/list.mjs').ChainNames }} PoolList */
 /** @typedef {{ name: string, value: number }} Part */
 /** `highlight` is the figure that sets the chain's tokens apart from its ETH and stablecoin pools.
  * `blockSeconds` covers the last day, because a chain can change its block time. `exchanges` has the daily value of every measured exchange; `shared` names those that keep all pools in one contract.
+ * `listedAt` is the time of the list of the largest pools in unix seconds, null without one.
  * @typedef {{ days: string[], charts: Record<'liquidity' | 'v4' | 'tokens' | 'stables' | 'native', Chart>, tokens: TokenRow[], pools: PoolRow[],
- *   highlight: { label: string, values: number[] }, fees: Part[], pairs: Part[], exchanges: Map<string, number[]>, shared: string[], listed: number, blockSeconds: number }} Model */
+ *   highlight: { label: string, values: number[] }, fees: Part[], pairs: Part[], exchanges: Map<string, number[]>, shared: string[], listed: number, blockSeconds: number, listedAt: number | null }} Model */
 
 const SLOTS = ['c1', 'c2', 'c3', 'c4', 'c5'];
 const OTHER = 'c0';
@@ -85,8 +88,8 @@ function naming(source, store) {
   };
   return {
     tickers, stables, isNative, pairClass,
-    /** A Curve pool can hold its ETH unwrapped. @param {StoredPool} pool */
-    pair: ({ kind, assets }) => assets.map((asset) => (kind === 'curve' && isNative(asset) ? source.native : tickers.get(asset))).join('/'),
+    /** A Curve pool can hold its ETH unwrapped. @param {StoredPool} pool @returns {string[]} */
+    labels: ({ kind, assets }) => assets.map((asset) => (kind === 'curve' && isNative(asset) ? source.native : tickers.get(asset) ?? '')),
     /** @param {StoredPool} pool */
     hasToken: ({ assets }) => assets.some((asset) => !dollars.has(asset) && !isNative(asset)),
     /** The token a pool is about. @param {StoredPool} pool @returns {string} */
@@ -137,8 +140,8 @@ function tokenRows(store, source, { price, pools }, names) {
   }).sort((a, b) => b.liquidity - a.liquidity);
 }
 
-/** @param {Store} all @param {Source} source @returns {Model} */
-export function buildModel(all, source) {
+/** @param {Store} all @param {Source} source @param {PoolList} [largest] @returns {Model} */
+export function buildModel(all, source, largest = { list: null, names: {} }) {
   const { store, valued } = recent(all, source);
   const { days, blocks } = store;
   const names = naming(source, store);
@@ -158,8 +161,10 @@ export function buildModel(all, source) {
     blockSeconds: 86_400 / (latest(blocks) - blocks[blocks.length - 2]),
     listed: store.tokens.length - source.dollars.length - (source.stockReference ? 1 : 0),
     tokens: tokenRows(store, source, valued, names),
-    pools: pools.map(({ pool, total }) => ({ pair: names.pair(pool), exchange: pool.exchange, fee: feeLabel(pool), value: total }))
-      .sort((a, b) => latest(b.value) - latest(a.value)),
+    pools: mergePools({ ...largest, source, vaults, tickers: names.tickers, price: valued.price,
+      own: pools.map(({ pool, total }) => ({ pool, total, labels: names.labels(pool), fee: feeLabel(pool) })),
+      decimals: new Map([source.wrapped, ...source.dollars, ...store.tokens].map(({ address, decimals }) => [address, decimals])) }),
+    listedAt: largest.list?.generated_at ?? null,
     fees: parts(totalsBy(pools, feeLabel, days.length)),
     pairs: parts(totalsBy(pools, names.pairClass, days.length)),
     charts: {

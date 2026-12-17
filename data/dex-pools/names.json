@@ -1,0 +1,984 @@
+{
+ "1": {
+  "0x0ba45a8b5d5575935b8158a88c631e9f9c95a2e5": {
+   "symbol": null,
+   "decimals": null
+  },
+  "0x0bf6261297198d91d4fa460242c69232146a5703": {
+   "symbol": "LIB",
+   "decimals": 18
+  },
+  "0x118b552725e1892137740cb4d29390d952709639": {
+   "symbol": "NYXT",
+   "decimals": 9
+  },
+  "0x2129ff6000b95a973236020bcd2b2006b0d8e019": {
+   "symbol": "MYX",
+   "decimals": 18
+  },
+  "0x3b78dc5736a49bd297dd2e4d62daa83d35a22749": {
+   "symbol": "FNSP",
+   "decimals": 18
+  },
+  "0x4bcb20f928e446cbd05ddd28576299399d82580e": {
+   "symbol": "ARC",
+   "decimals": 18
+  },
+  "0x7346ad4c8cd1886ff6d16072bcea5dfc0bc24ca2": {
+   "symbol": "FILST",
+   "decimals": 18
+  },
+  "0x8da25b8ed753a5910013167945a676921e864436": {
+   "symbol": "BLV",
+   "decimals": 18
+  },
+  "0x98c9cb9ce849e55cc1dc450565ee819c2f19bf1f": {
+   "symbol": "ANT",
+   "decimals": 18
+  },
+  "0x9af15d7b8776fa296019979e70a5be53c714a7ec": {
+   "symbol": "EVN",
+   "decimals": 18
+  },
+  "0xb620be8a1949aa9532e6a3510132864ef9bc3f82": {
+   "symbol": "LFT",
+   "decimals": 18
+  },
+  "0xba21ef4c9f433ede00badefcc2754b8e74bd538a": {
+   "symbol": "SWFL",
+   "decimals": 18
+  },
+  "0xbddc20ed7978b7d59ef190962f441cd18c14e19f": {
+   "symbol": "CAGA",
+   "decimals": 18
+  },
+  "0xc3f7ffb5d5869b3ade9448d094d81b0521e8326f": {
+   "symbol": "fUSDC",
+   "decimals": 6
+  },
+  "0xfcce65a70794bec59e5be38c85ebe71aedaa74ef": {
+   "symbol": "GAIN",
+   "decimals": 18
+  }
+ },
+ "56": {
+  "0x02634e559651ac67b8a3c73b15c8cf79b31242ec": {
+   "symbol": null,
+   "decimals": 0
+  },
+  "0x05d75d141ebf0fd7357822afab54c09b0855a4dd": {
+   "symbol": "AUR",
+   "decimals": 18
+  },
+  "0x12d6ee75578afa6c5401e39c8a61aecca856515f": {
+   "symbol": "NXPRO",
+   "decimals": 18
+  },
+  "0x1c7cb7d5e12a813a0051cf930b55aabd2369b45e": {
+   "symbol": "BRX",
+   "decimals": 18
+  },
+  "0x29bb8670154b4bbb52e23fd138eaf7ef1d832d46": {
+   "symbol": "YMX",
+   "decimals": 18
+  },
+  "0x2d83990ba25064347d168a3b5e3337a684150999": {
+   "symbol": "PDLLM",
+   "decimals": 18
+  },
+  "0x31573e913af5b433dacab0c89f3bb49000141319": {
+   "symbol": "FDAO",
+   "decimals": 18
+  },
+  "0x33624b5bea3a5455e81c3dceabb91b684764a6af": {
+   "symbol": "CLAW",
+   "decimals": 18
+  },
+  "0x3649532c0fba211dd5d5c173a8ffbba170a05f95": {
+   "symbol": "AE",
+   "decimals": 18
+  },
+  "0x3cbd513239d9e5538a4caed8ed53ef77009df473": {
+   "symbol": "ALD",
+   "decimals": 18
+  },
+  "0x3f9508236b33b2e148a48b92bbf5334c43734bc8": {
+   "symbol": "NS",
+   "decimals": 18
+  },
+  "0x421995e147b3f536a91ce50f79546b30cc7d6666": {
+   "symbol": "OPT",
+   "decimals": 18
+  },
+  "0x511b33ce44e52d750ac4d2bf693003161e777777": {
+   "symbol": "EQX",
+   "decimals": 18
+  },
+  "0x56231d55391bd6382bc2a0761a644ea188b007cc": {
+   "symbol": "SGRv2",
+   "decimals": 18
+  },
+  "0x5c401134de2fcfb7e8a2566a9530408efbf2e764": {
+   "symbol": "SPRC",
+   "decimals": 18
+  },
+  "0x602ba546a7b06e0fc7f58fd27eb6996ecc824689": {
+   "symbol": "PINKSALE",
+   "decimals": 18
+  },
+  "0x64ef9a4993a7370309e404a64e7293233ed580f6": {
+   "symbol": "RAS",
+   "decimals": 18
+  },
+  "0x654f08f54ae09b09fee45b40f59ff379593386d6": {
+   "symbol": "POTS",
+   "decimals": 18
+  },
+  "0x6652b21538fcdee00be8fd534673428760dc5505": {
+   "symbol": "BNG",
+   "decimals": 18
+  },
+  "0x6f09042db2f8e021f575ae4125a7a029fbbf0470": {
+   "symbol": "coin9",
+   "decimals": 18
+  },
+  "0x71967d91abfbf96796238e70092c85878fc85999": {
+   "symbol": "SPR",
+   "decimals": 18
+  },
+  "0x74fc0cb9c643be0c9f4bce34af2a1409af5b23fc": {
+   "symbol": "ICC",
+   "decimals": 18
+  },
+  "0x75eaaf59ee3bc3f3b419ec698d85047ddcc9a5c5": {
+   "symbol": "DIG",
+   "decimals": 18
+  },
+  "0x76198caaa0e132fb76713fa76dae31fa0c4230bd": {
+   "symbol": "WTBC",
+   "decimals": 18
+  },
+  "0x8043995b500b05c1d1d415473dd4ac57218725f6": {
+   "symbol": "DJK",
+   "decimals": 18
+  },
+  "0x81215684ef11f6e8050bc6b34448e71de264dc74": {
+   "symbol": "OSK",
+   "decimals": 18
+  },
+  "0x85433defbfc27ba4d7ea6f5492a536ea5caf5588": {
+   "symbol": "CC",
+   "decimals": 18
+  },
+  "0x85914464dbfc3e61ce4716f23e5d7616edc181af": {
+   "symbol": "FNAE",
+   "decimals": 9
+  },
+  "0x85d81efa50ed3d0aa3d3c3eee3ca633333333333": {
+   "symbol": "MYTH",
+   "decimals": 18
+  },
+  "0x8d126b60259b1eef333ee9b0d9fcd34f76666666": {
+   "symbol": "SONAX",
+   "decimals": 18
+  },
+  "0x934b1a90580e064ce6169552bbdfaccf193d4d10": {
+   "symbol": "RGST",
+   "decimals": 18
+  },
+  "0x95099c5574c4cca777ba49118cc7d6c70e019888": {
+   "symbol": "FTV",
+   "decimals": 18
+  },
+  "0x950bb8cb6cc140b76818fabe463289ea88888888": {
+   "symbol": "DEV",
+   "decimals": 18
+  },
+  "0x952b4500d9e95979be5a130cf90fbc5281b6a965": {
+   "symbol": "MST",
+   "decimals": 18
+  },
+  "0x97ad0b4a1f519ad7e7f1d7d5d593dbb051453834": {
+   "symbol": "AT",
+   "decimals": 18
+  },
+  "0x986058ec93756e57b4e55b406dd0bee24bcd95e3": {
+   "symbol": "ATM",
+   "decimals": 18
+  },
+  "0xa2ef8fd3b704048ca4e5f613f7f5b1b94374af8c": {
+   "symbol": "QILIN",
+   "decimals": 18
+  },
+  "0xa55c1e67039b6d59e91eb4cda2bfc5a854989102": {
+   "symbol": "gm",
+   "decimals": 9
+  },
+  "0xa9855ff82bccdd06cae0debff21f0a14ee438888": {
+   "symbol": "HPS",
+   "decimals": 18
+  },
+  "0xb45e6dd851df10961d1aad912baf220168fcaa25": {
+   "symbol": "CVC",
+   "decimals": 18
+  },
+  "0xb72962568345253f71a18318d67e13a282b187e6": {
+   "symbol": "EFT",
+   "decimals": 18
+  },
+  "0xbec61cf13e85e32ca4ea45ea025ff9a1770c5fc3": {
+   "symbol": "SMX",
+   "decimals": 18
+  },
+  "0xbfb1a68962fb4ed040fd3a0a71dc2c2015bcc667": {
+   "symbol": "4JNET",
+   "decimals": 9
+  },
+  "0xd4578f7c35c8521e12bf774e030790aed6d97777": {
+   "symbol": "Halo",
+   "decimals": 18
+  },
+  "0xd890ebebaff78b91953e159efa462ba6b3dbba3c": {
+   "symbol": "DF",
+   "decimals": 18
+  },
+  "0xdda82f136576ae87d2702bb05370af274ce71dd5": {
+   "symbol": "Doogee",
+   "decimals": 9
+  },
+  "0xe255b9b2c719ac9d9ee83e01069f35d4e9863fc8": {
+   "symbol": "币安赢家",
+   "decimals": 18
+  },
+  "0xe766023f5a0fa6ce91b9f98d327771437dfca077": {
+   "symbol": "AGX",
+   "decimals": 9
+  },
+  "0xedf4564f7b954a817a9ce3e0e2495c3d6706be3a": {
+   "symbol": "META",
+   "decimals": 18
+  },
+  "0xf4eac9e04b25c97199b66a00c0a5a887a6b3e364": {
+   "symbol": "BXA",
+   "decimals": 18
+  }
+ },
+ "4663": {
+  "0x0bb40d7fbae7f0c69bc5910c601987dce697d85f": {
+   "symbol": "SUSHI",
+   "decimals": 18
+  },
+  "0x0d6b6f604c1bf5b3533c445334bb4e1044145688": {
+   "symbol": "SMK2",
+   "decimals": 18
+  },
+  "0x0e0d2c89a5a019fe1cf762e5e33187631dacc21b": {
+   "symbol": "CHUMP",
+   "decimals": 18
+  },
+  "0x16ac8471e6a8311f72a2f9ea3aa02004b61c9999": {
+   "symbol": "SI",
+   "decimals": 18
+  },
+  "0x178e54df3d091ee4d0b2534742ef9e3692b76526": {
+   "symbol": "BNKR",
+   "decimals": 18
+  },
+  "0x18e674231a58c239dc7daedcffe15ec3a24cff5c": {
+   "symbol": "HOOKR",
+   "decimals": 18
+  },
+  "0x18ee32f5efeb04a5719de13e168329c1dce7afa6": {
+   "symbol": "AgenC",
+   "decimals": 18
+  },
+  "0x1df1f09c4dd65c76746d53467361d536cdfdc719": {
+   "symbol": "FROGE",
+   "decimals": 18
+  },
+  "0x241f3caad03db31137f641bef005a32176530024": {
+   "symbol": "NPC",
+   "decimals": 18
+  },
+  "0x26e82171eb01204ee114e2b8c34be035b8bc029e": {
+   "symbol": "CB",
+   "decimals": 6
+  },
+  "0x298348d5b2e45c774e3ee4f1a0924071dfbdc8c7": {
+   "symbol": "swappy",
+   "decimals": 18
+  },
+  "0x2cc0fac44b8252f6b10208b091aff2c94b4da77d": {
+   "symbol": "INJOH",
+   "decimals": 18
+  },
+  "0x451b42a15100c340ca12f7c66de06fac5ea2d751": {
+   "symbol": "BOW",
+   "decimals": 18
+  },
+  "0x49bac47750f3dcdba49350b5d74fd399e90f97c6": {
+   "symbol": "BULL",
+   "decimals": 18
+  },
+  "0x5173b8ea6923c2d40267890d45c46a3480954773": {
+   "symbol": "WIF",
+   "decimals": 18
+  },
+  "0x5e453647539d4dd766d7c4c3d6ce589900d39415": {
+   "symbol": "BRACKETS",
+   "decimals": 18
+  },
+  "0x5f038759f6de38fd3a85c0440daff1240238bac8": {
+   "symbol": "SEMI",
+   "decimals": 18
+  },
+  "0x5f62c57e5c537887117eef828b7e3ad41c009feb": {
+   "symbol": "GOOD",
+   "decimals": 18
+  },
+  "0x6e9acbfbdd8b57649ffeacea4d26a81ae1395367": {
+   "symbol": "GOAT",
+   "decimals": 18
+  },
+  "0x715922c4af57438f768aa831ecae8a62e646dcf3": {
+   "symbol": "BOSSCAT",
+   "decimals": 18
+  },
+  "0x75ce3ea0f536671c404e68f8b4bb8bc5326242ed": {
+   "symbol": "CHKN",
+   "decimals": 18
+  },
+  "0x79bbf4508b1391af3a0f4b30bb5fc4aa9ab0e07c": {
+   "symbol": "Anon",
+   "decimals": 18
+  },
+  "0x7b630f080807df83908b4ade46ba6396ee66b098": {
+   "symbol": "BLINK",
+   "decimals": 18
+  },
+  "0x85a574f2ff0795685f58d1d7b0d4b51f148ac489": {
+   "symbol": "PRINTER",
+   "decimals": 18
+  },
+  "0x862cdccb67c8a22fdb247d09a08b1dad09447777": {
+   "symbol": "moon",
+   "decimals": 18
+  },
+  "0x8db244f6bf052571f4e0c6065b700e714092d4b6": {
+   "symbol": "HBTC",
+   "decimals": 18
+  },
+  "0x8e3023d882c36a66ae1110774bc278a0837f71aa": {
+   "symbol": "RUNNER",
+   "decimals": 18
+  },
+  "0x9b52d1c25c002ba6ff5b68e8f9ff4f2a27099e8f": {
+   "symbol": "NOTHING",
+   "decimals": 18
+  },
+  "0xa5be0eeb82a013dc7867b9e020c36a69da666666": {
+   "symbol": "CLOCKIN",
+   "decimals": 18
+  },
+  "0xb03058b8a39f3967df08d833682c1c99b29821b1": {
+   "symbol": "WALL",
+   "decimals": 18
+  },
+  "0xb525b9718243d9fb790d5bdb2313abd746666666": {
+   "symbol": "CLOCKIN",
+   "decimals": 18
+  },
+  "0xb60e6fa5bd79f7ab99fcaa7bf3a639cd16bda3b7": {
+   "symbol": "OXBT",
+   "decimals": 18
+  },
+  "0xb851cebcbcf1dc5f07d9f0a8276cae8d953b3713": {
+   "symbol": "SNOW",
+   "decimals": 18
+  },
+  "0xbc9e7b1c5c0081f4ae85e71ec95703d3dec9ffad": {
+   "symbol": "Bucket",
+   "decimals": 18
+  },
+  "0xbd4802d70448fb1d776683bebea592d66b623e29": {
+   "symbol": "STONKFI",
+   "decimals": 18
+  },
+  "0xc72f232a6869e6cf34dc06129affd07f8a2a246a": {
+   "symbol": "MANCER",
+   "decimals": 18
+  },
+  "0xd4dc6b48ad73ec51e71d9b8f65568f88609b92c1": {
+   "symbol": "SHERWOOD",
+   "decimals": 18
+  },
+  "0xd9db30bb0d2b8d2eae3826a1372117e058791e18": {
+   "symbol": "MOO",
+   "decimals": 18
+  },
+  "0xdd90bfa4adc7f4401e611abac692d939f9f4cb07": {
+   "symbol": "0xZAPS",
+   "decimals": 18
+  },
+  "0xded852de9fe9ba9b6f27f39e8e81cf851a5c79cc": {
+   "symbol": "ROBINCAT",
+   "decimals": 18
+  },
+  "0xe0eba1b76b73be7bfa7716b6ca96f724930e2263": {
+   "symbol": "$ROBBIE",
+   "decimals": 18
+  },
+  "0xe2c24a2394415ea928653f27c74684c95057b13b": {
+   "symbol": "RHPS",
+   "decimals": 18
+  },
+  "0xe3fa12da7fa026b21817f16622e8ae48fa785166": {
+   "symbol": "YARD",
+   "decimals": 18
+  },
+  "0xe77d354898a44808ff3999947002785cd727bed5": {
+   "symbol": "SFI",
+   "decimals": 18
+  },
+  "0xe8ffd7e24187f72afb08d75b1bb13088a989a791": {
+   "symbol": "DELTA",
+   "decimals": 18
+  },
+  "0xf62bd0bb50ef92ff591c8ff39252f40ad5097777": {
+   "symbol": "FA",
+   "decimals": 18
+  }
+ },
+ "8453": {
+  "0x00000e7efa313f4e11bfff432471ed9423ac6b30": {
+   "symbol": "HYDX",
+   "decimals": 18
+  },
+  "0x00f3c42833c3170159af4e92dbb451fb3f708917": {
+   "symbol": "ICP",
+   "decimals": 8
+  },
+  "0x020eaeee24bcad37cb9a01aa1f8c591c47341ba3": {
+   "symbol": "SETZ",
+   "decimals": 18
+  },
+  "0x04d0be9adf9d57d91d2ea7c256d6209f439ae6c9": {
+   "symbol": "AVX",
+   "decimals": 9
+  },
+  "0x0752701aeac4f9065a17f61d859a1cc728118e3f": {
+   "symbol": "wQBT",
+   "decimals": 9
+  },
+  "0x10b2cf5a47e9dea699bd7accc88abbae269f28f9": {
+   "symbol": "DCPLUS",
+   "decimals": 18
+  },
+  "0x10c5e0643bcc6c915cad0335f70a96c1532766eb": {
+   "symbol": "SGLD",
+   "decimals": 18
+  },
+  "0x11ff37785b849f38117a7ab2dff766c056d8ba6d": {
+   "symbol": "CHARRED",
+   "decimals": 18
+  },
+  "0x15ac90165f8b45a80534228bdcb124a011f62fee": {
+   "symbol": "MOEW",
+   "decimals": 18
+  },
+  "0x15d0e0c55a3e7ee67152ad7e89acf164253ff68d": {
+   "symbol": "HYPE",
+   "decimals": 18
+  },
+  "0x16332535e2c27da578bc2e82beb09ce9d3c8eb07": {
+   "symbol": "ClawBank",
+   "decimals": 18
+  },
+  "0x17d70172c7c4205bd39ce80f7f0ee660b7dc5a23": {
+   "symbol": "DIME",
+   "decimals": 18
+  },
+  "0x180e21380722781a46177b445903e65ee74dad4e": {
+   "symbol": "ACR🔥",
+   "decimals": 18
+  },
+  "0x1a85b97f8b0e1cee4d5500e093f5970a2aeb3fb8": {
+   "symbol": "AEROSTRAT",
+   "decimals": 18
+  },
+  "0x1b4617734c43f6159f3a70b7e06d883647512778": {
+   "symbol": "AWE",
+   "decimals": 18
+  },
+  "0x21cfcfc3d8f98fc728f48341d10ad8283f6eb7ab": {
+   "symbol": "TRUE",
+   "decimals": 18
+  },
+  "0x23a2847d772803f9efc64b4277b782b06296fe51": {
+   "symbol": "DOT",
+   "decimals": 18
+  },
+  "0x27f6c8289550fce67f6b50bed1f519966afe5287": {
+   "symbol": "tGBP",
+   "decimals": 18
+  },
+  "0x2b11834ed1feaed4b4b3a86a6f571315e25a884d": {
+   "symbol": "MOCA",
+   "decimals": 18
+  },
+  "0x2d57c47bc5d2432feeedf2c9150162a9862d3ccf": {
+   "symbol": "DICKBUTT",
+   "decimals": 18
+  },
+  "0x2f6c17fa9f9bc3600346ab4e48c0701e1d5962ae": {
+   "symbol": "Fartcoin",
+   "decimals": 18
+  },
+  "0x306acd0c07c430abbbb2e74ef7bde94f32a898c0": {
+   "symbol": "SEDA",
+   "decimals": 18
+  },
+  "0x3489256febdb1dc930dc3743617ad387cd6d3568": {
+   "symbol": "GAI",
+   "decimals": 18
+  },
+  "0x370923d39f139c64813f173a1bf0b4f9ba36a24f": {
+   "symbol": "KRWQ",
+   "decimals": 18
+  },
+  "0x3d5e487b21e0569048c4d1a60e98c36e1b09db07": {
+   "symbol": "₸USD",
+   "decimals": 18
+  },
+  "0x3fda9cc61b1fef8b2ffd715f0a9eef7182e48f37": {
+   "symbol": "PHNM",
+   "decimals": 18
+  },
+  "0x4933a85b5b5466fbaf179f72d3de273c287ec2c2": {
+   "symbol": "EURAU",
+   "decimals": 6
+  },
+  "0x4b361e60cf256b926ba15f157d69cac9cd037426": {
+   "symbol": "CLUSTR",
+   "decimals": 18
+  },
+  "0x4cd9a847f39106e19a4e41aea8a232e915c82af5": {
+   "symbol": "MENTE",
+   "decimals": 18
+  },
+  "0x4eb92702ba4cfbf80561bad64d89c706ac824960": {
+   "symbol": "RED",
+   "decimals": 18
+  },
+  "0x52c2b317eb0bb61e650683d2f287f56c413e4cf6": {
+   "symbol": "TREE",
+   "decimals": 18
+  },
+  "0x53cb59d32a8d08fc6d3f81454f150946a028a44d": {
+   "symbol": "gDEX",
+   "decimals": 18
+  },
+  "0x53f39e5c53ee40bbc3da97c3b47bd2968d110a8d": {
+   "symbol": "ALIGN",
+   "decimals": 18
+  },
+  "0x5576d6ed9181f2225aff5282ac0ed29f755437ea": {
+   "symbol": "SERV",
+   "decimals": 18
+  },
+  "0x5a7a2bf9ffae199f088b25837dcd7e115cf8e1bb": {
+   "symbol": "IMO",
+   "decimals": 18
+  },
+  "0x5bc13f1eb38207042d766a819badaa2b9f5f54fd": {
+   "symbol": "PRESALE",
+   "decimals": 18
+  },
+  "0x61d91cff0fc9fbbdb89f505cf8a7422bf95fdba3": {
+   "symbol": "1clawAI",
+   "decimals": 18
+  },
+  "0x63bbe9ef46d1abc11b5a7ac8c5049e6fd29e740c": {
+   "symbol": "LILPEPE",
+   "decimals": 18
+  },
+  "0x6444c6c2d527d85ea97032da9a7504d6d1448ecf": {
+   "symbol": "R1",
+   "decimals": 18
+  },
+  "0x65bc45391e0349287903ea2a26c8bba8dc57dd7d": {
+   "symbol": "RTX",
+   "decimals": 18
+  },
+  "0x660975730059246a68521a3e2fbd4740173100f5": {
+   "symbol": "syrupUSDC",
+   "decimals": 6
+  },
+  "0x6bd83abc39391af1e24826e90237c4bd3468b5d2": {
+   "symbol": "SLC",
+   "decimals": 18
+  },
+  "0x7002458b1df59eccb57387bc79ffc7c29e22e6f7": {
+   "symbol": "OGN",
+   "decimals": 18
+  },
+  "0x70737489dfdf1a29b7584d40500d3561bd4fe196": {
+   "symbol": "BORED",
+   "decimals": 18
+  },
+  "0x7094c27f342dbadfbbed005b219431595e33b305": {
+   "symbol": "QUICK",
+   "decimals": 18
+  },
+  "0x70c8392de9b39a1e48d12a70af6ff4be25d6d0a2": {
+   "symbol": "CHZ",
+   "decimals": 18
+  },
+  "0x7300b37dfdfab110d83290a29dfb31b1740219fe": {
+   "symbol": "MAMO",
+   "decimals": 18
+  },
+  "0x78e8cf657742e10eac8f64007615aa741fc76414": {
+   "symbol": "USDL",
+   "decimals": 18
+  },
+  "0x7a43121e70f10a5b7f114e5962158e0aa4c74508": {
+   "symbol": "RWASS",
+   "decimals": 18
+  },
+  "0x7afe438411ee3959c7de6f7fb76bf9c769320ba3": {
+   "symbol": "BLOCKTRONICS",
+   "decimals": 18
+  },
+  "0x7ba6f01772924a82d9626c126347a28299e98c98": {
+   "symbol": "msETH",
+   "decimals": 18
+  },
+  "0x7bb3d5b47139ab35516e864fa3c80438dcb1929e": {
+   "symbol": "MFR",
+   "decimals": 18
+  },
+  "0x7cea5b9548a4b48cf9551813ef9e73de916e41e0": {
+   "symbol": "MIA",
+   "decimals": 18
+  },
+  "0x800822d361335b4d5f352dac293ca4128b5b605f": {
+   "symbol": "SYMM",
+   "decimals": 18
+  },
+  "0x80394ae69f14444605032a7f2d74c8ab7d16a51d": {
+   "symbol": "AIDOG",
+   "decimals": 18
+  },
+  "0x832bcced5bd431b31663576490344ea1c0bea295": {
+   "symbol": "EUR",
+   "decimals": 18
+  },
+  "0x844c03892863b0e3e00e805e41b34527044d5c72": {
+   "symbol": "PANANA",
+   "decimals": 18
+  },
+  "0x8d58c0c60b8d6b88fa98b291a646db34d0f98258": {
+   "symbol": "RLUSD",
+   "decimals": 18
+  },
+  "0x8e04643a8fabea33c8269223ba88125cc5235e01": {
+   "symbol": "TALNT",
+   "decimals": 18
+  },
+  "0x8fe815417913a93ea99049fc0718ee1647a2a07c": {
+   "symbol": "XSWAP",
+   "decimals": 18
+  },
+  "0x917f39bb33b2483dd19546b1e8d2f09ce481ee44": {
+   "symbol": "PKT",
+   "decimals": 18
+  },
+  "0x937a1cfaf0a3d9f5dc4d0927f72ee5e3e5f82a00": {
+   "symbol": "Cocoro",
+   "decimals": 18
+  },
+  "0x97be14dd8f994a5364573bc035d85309e7cb34de": {
+   "symbol": "JitoSOL",
+   "decimals": 9
+  },
+  "0x989cfdc3508500d0c91f22896a0d2ee1ef675870": {
+   "symbol": "TRX",
+   "decimals": 6
+  },
+  "0x9ac2528390a12e231f3f924e188417c4fff86f91": {
+   "symbol": "TENEO",
+   "decimals": 9
+  },
+  "0x9bba915f036158582c20b51113b925f243a1a1a1": {
+   "symbol": "IMGN",
+   "decimals": 18
+  },
+  "0x9e00fc92493451eba1c63dd3880d68b622037ba3": {
+   "symbol": "1F916",
+   "decimals": 18
+  },
+  "0xa0c05e2eed05912d9eb76d466167628e8024a708": {
+   "symbol": "TICKER",
+   "decimals": 18
+  },
+  "0xa0c8b0c06ff087d168b79177bab402f8844825cb": {
+   "symbol": "B18",
+   "decimals": 18
+  },
+  "0xa53887f7e7c1bf5010b8627f1c1ba94fe7a5d6e0": {
+   "symbol": "RNBW",
+   "decimals": 18
+  },
+  "0xa749de6c28262b7ffbc5de27dc845dd7ecd2b358": {
+   "symbol": "VFY",
+   "decimals": 18
+  },
+  "0xaa6cccdce193698d33deb9ffd4be74eaa74c4898": {
+   "symbol": "ElonRWA",
+   "decimals": 18
+  },
+  "0xaaa0008c8cf3a7dca931adaf04336a5d808c82cc": {
+   "symbol": "deJAAA",
+   "decimals": 18
+  },
+  "0xb166e8b140d35d9d8226e40c09f757bac5a4d87d": {
+   "symbol": "NPC",
+   "decimals": 18
+  },
+  "0xb20000000000000000000019f6e7c675b73c2e4d": {
+   "symbol": "CRCLc",
+   "decimals": 8
+  },
+  "0xb2000000000000000000001e800a7f5189430cd0": {
+   "symbol": "TSLAc",
+   "decimals": 8
+  },
+  "0xb2000000000000000000002d0ba3164cc74f58b7": {
+   "symbol": "GOOGLc",
+   "decimals": 8
+  },
+  "0xb200000000000000000000397293cb8cda9a10c5": {
+   "symbol": "SNDKc",
+   "decimals": 8
+  },
+  "0xb2000000000000000000004884b426556b92883d": {
+   "symbol": "MSTRc",
+   "decimals": 8
+  },
+  "0xb2000000000000000000004aff16039ba04bdfbc": {
+   "symbol": "INTCc",
+   "decimals": 8
+  },
+  "0xb2000000000000000000004c27f6523082f41d01": {
+   "symbol": "Basecat",
+   "decimals": 18
+  },
+  "0xb20000000000000000000078ee7ce2fe4908108c": {
+   "symbol": "NVDAc",
+   "decimals": 8
+  },
+  "0xb2000000000000000000007b9fcbd005511acbd5": {
+   "symbol": "SPCXc",
+   "decimals": 8
+  },
+  "0xb2000000000000000000008bc8786b856e61707c": {
+   "symbol": "METAc",
+   "decimals": 8
+  },
+  "0xb200000000000000000000ab99cfa739e253872b": {
+   "symbol": "MSFTc",
+   "decimals": 8
+  },
+  "0xb200000000000000000000c2e324d24d7eecd1fb": {
+   "symbol": "AAPLc",
+   "decimals": 8
+  },
+  "0xb200000000000000000000d9192b6b456483c2e8": {
+   "symbol": "AMZNc",
+   "decimals": 8
+  },
+  "0xb235cf255b48500df4459475e054e7beb25cb772": {
+   "symbol": "NEMESIS",
+   "decimals": 18
+  },
+  "0xbc7755a153e852cf76cccddb4c2e7c368f6259d8": {
+   "symbol": "HESTIA",
+   "decimals": 18
+  },
+  "0xc48823ec67720a04a9dfd8c7d109b2c3d6622094": {
+   "symbol": "MCADE",
+   "decimals": 18
+  },
+  "0xc5fed7c8ccc75d8a72b601a66dffd7a489073f0b": {
+   "symbol": "ACU",
+   "decimals": 12
+  },
+  "0xc958e3db092ce36105c14217bbfa38b90a9c3e78": {
+   "symbol": "AIRDROP",
+   "decimals": 11
+  },
+  "0xcba978f2b53f59b9a731a5a7940dfe64cbecedad": {
+   "symbol": "SPCX",
+   "decimals": 9
+  },
+  "0xcc4adb618253ed0d4d8a188fb901d70c54735e03": {
+   "symbol": "A0T",
+   "decimals": 18
+  },
+  "0xd080ed3c74a20250a2c9821885203034acd2d5ae": {
+   "symbol": "ZFI",
+   "decimals": 18
+  },
+  "0xd3b0b58ec9516e4b875a075328e2cb059d4d54db": {
+   "symbol": "archai",
+   "decimals": 18
+  },
+  "0xe1791a83c69f1d9a8cf32d986016faa1d1b910c0": {
+   "symbol": "HYPER",
+   "decimals": 9
+  },
+  "0xe57e601c06689d3e2bf7db7bebb14b4ff28400c6": {
+   "symbol": "MRDN",
+   "decimals": 18
+  },
+  "0xe62bfbe57763ec24c0f130426f34dbce11fc5b06": {
+   "symbol": "TITN",
+   "decimals": 18
+  },
+  "0xeab49138ba2ea6dd776220fe26b7b8e446638956": {
+   "symbol": "SEND",
+   "decimals": 18
+  },
+  "0xed664536023d8e4b1640c394777d34abaff1df8f": {
+   "symbol": "POD",
+   "decimals": 18
+  },
+  "0xf1572d1da5c3cce14ee5a1c9327d17e9ff0e3f43": {
+   "symbol": "MAGIC",
+   "decimals": 18
+  },
+  "0xf1e9baa65d418a9025e1851dd2d37f1ad208bba3": {
+   "symbol": "Ratspeak",
+   "decimals": 18
+  },
+  "0xf25620f89d0e23a8ba7b11ab3235b66268794196": {
+   "symbol": "RISE",
+   "decimals": 18
+  },
+  "0xf3081494b87e8d5fb7960f066e931d1d0e6e3d67": {
+   "symbol": "TAO",
+   "decimals": 18
+  },
+  "0xf7c1cefcf7e1dd8161e00099facd3e1db9e528ee": {
+   "symbol": "TOWER",
+   "decimals": 18
+  },
+  "0xfe26e72431bd82c285655e897f25104e547c4c07": {
+   "symbol": "USD2",
+   "decimals": 6
+  },
+  "0xff0c532fdb8cd566ae169c1cb157ff2bdc83e105": {
+   "symbol": "Fren Pet",
+   "decimals": 18
+  },
+  "0xff7f8f301f7a706e3cfd3d2275f5dc0b9ee8009b": {
+   "symbol": "FOLKS",
+   "decimals": 6
+  }
+ },
+ "42161": {
+  "0x064f8b858c2a603e1b106a2039f5446d32dc81c1": {
+   "symbol": "OLAS",
+   "decimals": 18
+  },
+  "0x1a7bd9edc36fb2b3c0852bcd7438c2a957fd7ad5": {
+   "symbol": "aMoon",
+   "decimals": 9
+  },
+  "0x2f2115399cf9fcd1f347d71bd764f5e3e1737bd9": {
+   "symbol": "CDS",
+   "decimals": 18
+  },
+  "0x2f6feb323b58291811a8bca3f5d430301292d1e7": {
+   "symbol": "A",
+   "decimals": 18
+  },
+  "0x31d086b2308c1ccc3c0d22e78618482459217388": {
+   "symbol": "DELA",
+   "decimals": 18
+  },
+  "0x4d45530ef962113065d0bd62c90fee534121151a": {
+   "symbol": "HY",
+   "decimals": 18
+  },
+  "0x4f07fe1e29eb56cd3a9767280fa4c8cff119766a": {
+   "symbol": "FIRE",
+   "decimals": 18
+  },
+  "0x58871cf545f8f0df790443492a80edc414df4504": {
+   "symbol": "BRB",
+   "decimals": 18
+  },
+  "0x7182557965953641ca1f5fed7f266529b77fc10f": {
+   "symbol": "SUPERIOR",
+   "decimals": 18
+  },
+  "0x719a06acbe535b85ccb8c9a2b59cab9f8b9bce57": {
+   "symbol": "GenZ",
+   "decimals": 18
+  },
+  "0x7acfb9c6ee72eaa0e0d4205442cc698ea0681c12": {
+   "symbol": "OPX",
+   "decimals": 18
+  },
+  "0x823a77c77a182b61344b5a1c3d1bd4c14fdfd254": {
+   "symbol": "SQT",
+   "decimals": 18
+  },
+  "0x83e1d2310ade410676b1733d16e89f91822fd5c3": {
+   "symbol": "JitoSOL",
+   "decimals": 9
+  },
+  "0x8d261cd0595057acb0c3dd725fc2a11b43a5685d": {
+   "symbol": "MEWI",
+   "decimals": 18
+  },
+  "0xb139400e664144908bf5c9f7a757dc2993ecb139": {
+   "symbol": "B139",
+   "decimals": 18
+  },
+  "0xb61f5a8d65abd06bb59914b7024b691445fe69c5": {
+   "symbol": "AAPE",
+   "decimals": 18
+  },
+  "0xb9e0b8385b63d94367043b248414c58a94a37932": {
+   "symbol": "PROPHECY",
+   "decimals": 18
+  },
+  "0xbd436b83e7fdcfae1b15a1bb7a7174b5845bcafa": {
+   "symbol": "CADDY",
+   "decimals": 18
+  },
+  "0xc1f99239b2460964129d06d393d62de5452cee06": {
+   "symbol": "ODS",
+   "decimals": 18
+  },
+  "0xd62c5b17bdca01d1a5cc2765b476a3c0f388c1d9": {
+   "symbol": "CATL",
+   "decimals": 18
+  },
+  "0xdb2691883a495da8cec672ed3e3ff33687777777": {
+   "symbol": "AGCC",
+   "decimals": 18
+  },
+  "0xe8347b863388526c52d5054591f2a659e7edf951": {
+   "symbol": "ULYS",
+   "decimals": 18
+  },
+  "0xf54b19b7eac8dd667227f920bbec52e046186064": {
+   "symbol": "GPB",
+   "decimals": 18
+  }
+ }
+}

@@ -1,0 +1,134 @@
+/* Joins the site's own pool readings with the Smart Router's list of the largest pools: one row per pool, largest first.
+ * Exports: mergePools, shortId and the PoolRow and OwnPool types. Dependencies: onchain/prices, venues, pools/list types.
+ * A list row is valued with the prices of this site where it has all of them, otherwise with the value in the list. */
+// @ts-check
+import { carry, latest } from '../onchain/prices.mjs';
+import { venueName } from '../venues.mjs';
+
+/** @typedef {import('../onchain/sources.mjs').Source} Source */
+/** @typedef {import('../onchain/store.mjs').StoredPool} StoredPool */
+/** @typedef {import('../onchain/store.mjs').Series} Series */
+/** @typedef {import('./list.mjs').List} List */
+/** @typedef {import('./list.mjs').ListPool} ListPool */
+/** @typedef {import('./list.mjs').ListToken} ListToken */
+/** @typedef {import('./list.mjs').ChainNames} ChainNames */
+/** `value` has a reading a day for the site's own pools and one reading for the others. `held` amounts are null where the
+ * decimals are unknown. `estimate` marks the list's own value; `id` is a short pool id, set only where pools look the same.
+ * @typedef {{ pair: string, exchange: string, fee: string, value: number[], held?: { ticker: string, amount: number | null }[], id?: string, hook?: boolean, estimate?: boolean }} PoolRow */
+/** `labels` name the pool's assets. @typedef {{ pool: StoredPool, total: number[], labels: string[], fee: string }} OwnPool */
+/** @typedef {{ pool: StoredPool }} Vault */
+/** @typedef {{ source: Source, tickers: Map<string, string>, reserved: Set<string>, units: Map<string, number>, decimals: Map<string, number | null>, names: ChainNames, holdings: Map<string, Map<string, number>> }} Context */
+
+/** Listed amounts that add up to more than this share of what the shared contract holds are not believed. */
+const SLACK = 1.02;
+/** Letters, digits, currency signs and a few marks; the rest of a contract's name is dropped. */
+const NOT_NAME = /[^\p{L}\p{N}\p{Sc}_+-]/gu;
+const LONGEST = 12;
+/** A whole fee is not a real one: DODO pools come with it when their fee is not known. */
+const WHOLE = 1_000_000;
+
+/** @param {string} id */
+export const shortId = (id) => `${id.slice(0, 6)}…${id.slice(-4)}`;
+
+/** What every shared contract held on the last day, by exchange and token; native coins count as the wrapped token.
+ * @param {Vault[]} vaults @param {string} wrapped */
+function holdingsOf(vaults, wrapped) {
+  /** @type {Map<string, Map<string, number>>} */
+  const holdings = new Map();
+  for (const { pool } of vaults) {
+    const held = holdings.get(pool.exchange) ?? new Map();
+    pool.assets.forEach((asset, index) => {
+      const token = asset === 'native' ? wrapped : asset;
+      held.set(token, (held.get(token) ?? 0) + latest(carry(pool.held[index])));
+    });
+    holdings.set(pool.exchange, held);
+  }
+  return holdings;
+}
+
+/** @param {Context} context @param {ListToken} token @returns {number | null} */
+function amountOf({ decimals, names }, { address, amount, decimals: listed }) {
+  const places = decimals.get(address) ?? names[address]?.decimals ?? listed;
+  return places === null || places === undefined ? null : Number(BigInt(amount)) / 10 ** places;
+}
+
+/** A listed token keeps its ticker. Another name is cleaned and cut, and one that copies a listed ticker shows its address.
+ * @param {Context} context @param {ListToken} token */
+function tickerOf({ tickers, reserved, names }, { address, symbol }) {
+  const listed = tickers.get(address);
+  if (listed) return listed;
+  const clean = (symbol ?? names[address]?.symbol ?? '').normalize('NFKC').replace(NOT_NAME, '');
+  const name = clean.length > LONGEST ? `${clean.slice(0, LONGEST)}…` : clean;
+  if (!name) return shortId(address);
+  return reserved.has(name.toUpperCase()) ? `${name} ${shortId(address)}` : name;
+}
+
+/** Tokens whose amounts in the list's pools of a shared contract add up to more than the contract held, or cannot be checked.
+ * @param {List} list @param {Context} context @returns {Set<string>} `<exchange> <address>` */
+function overdrawn(list, context) {
+  /** @type {Map<string, number>} */
+  const sums = new Map();
+  for (const pool of list.top_pools.filter(({ liquidity_basis: basis }) => basis === 'positions')) {
+    const exchange = venueName(context.source.chainId, pool.dex);
+    for (const token of pool.tokens) {
+      const key = `${exchange} ${token.address}`;
+      sums.set(key, (sums.get(key) ?? 0) + (amountOf(context, token) ?? Infinity));
+    }
+  }
+  return new Set([...sums].filter(([key, sum]) => {
+    const [exchange, address] = [key.slice(0, key.lastIndexOf(' ')), key.slice(key.lastIndexOf(' ') + 1)];
+    const held = context.holdings.get(exchange)?.get(address);
+    return held === undefined || sum > held * SLACK;
+  }).map(([key]) => key));
+}
+
+/** In millionths; null for a fee that changes. @param {ListPool} pool */
+const feeOf = ({ fee }) => (fee === null ? 'Variable' : fee >= WHOLE ? '–' : `${Number((fee / 10_000).toPrecision(6))}%`);
+
+/** @param {ListPool} pool @param {Context} context @param {Set<string>} doubtful @returns {PoolRow} */
+function listRow(pool, context, doubtful) {
+  const { source, units } = context;
+  const exchange = venueName(source.chainId, pool.dex);
+  const twice = pool.tokens.filter(({ address }) => address === source.wrapped.address).length > 1;
+  const held = pool.tokens.map((token, index) => ({
+    ticker: twice && index === pool.tokens.findIndex(({ address }) => address === source.wrapped.address) ? source.native : tickerOf(context, token),
+    amount: amountOf(context, token),
+  }));
+  const priced = pool.tokens.every(({ address }, index) => held[index].amount !== null && units.has(address));
+  const trusted = pool.liquidity_basis !== 'positions' || pool.tokens.every(({ address }) => !doubtful.has(`${exchange} ${address}`));
+  const estimate = !(priced && trusted);
+  const value = estimate ? pool.liquidity_usd
+    : pool.tokens.reduce((total, { address }, index) => total + (held[index].amount ?? 0) * (units.get(address) ?? 0), 0);
+  return { pair: held.map(({ ticker }) => ticker).join('/'), exchange, fee: feeOf(pool),
+    value: [value], held, id: shortId(pool.id), hook: Boolean(pool.hooks), estimate };
+}
+
+/** Short ids stay only where the pair, exchange and fee are the same as in another row. @param {PoolRow[]} rows */
+function keepIdsOfLookalikes(rows) {
+  const key = (/** @type {PoolRow} */ { pair, exchange, fee }) => `${pair} ${exchange} ${fee}`;
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const row of rows) counts.set(key(row), (counts.get(key(row)) ?? 0) + 1);
+  for (const row of rows) if ((counts.get(key(row)) ?? 0) < 2) row.id = '';
+}
+
+/** @param {{ own: OwnPool[], vaults: Vault[], source: Source, tickers: Map<string, string>, decimals: Map<string, number>, price: Map<string, Series>, list: List | null, names: ChainNames }} input
+ * @returns {PoolRow[]} */
+export function mergePools({ own, vaults, source, tickers, decimals, price, list, names }) {
+  /** @type {PoolRow[]} */
+  const rows = own.map(({ pool, total, labels, fee }) => ({ pair: labels.join('/'), exchange: pool.exchange, fee, value: total, id: shortId(pool.address),
+    hook: false, estimate: false, held: labels.map((ticker, index) => ({ ticker, amount: latest(carry(pool.held[index])) })) }));
+  if (list) {
+    const units = new Map([...source.dollars.map(({ address }) => /** @type {[string, number]} */ ([address, 1])),
+      ...[...price].map(([address, series]) => /** @type {[string, number]} */ ([address, latest(carry(series))])).filter(([, unit]) => unit > 0)]);
+    /** @type {Context} */
+    const context = { source, tickers, units, decimals, names, holdings: holdingsOf(vaults, source.wrapped.address),
+      reserved: new Set([...tickers.values()].map((ticker) => ticker.toUpperCase())) };
+    const doubtful = overdrawn(list, context);
+    const seen = new Set(own.map(({ pool }) => pool.address.toLowerCase()));
+    for (const pool of list.top_pools.filter(({ id }) => !seen.has(id) && seen.add(id))) rows.push(listRow(pool, context, doubtful));
+  }
+  rows.sort((a, b) => latest(b.value) - latest(a.value));
+  keepIdsOfLookalikes(rows);
+  return rows;
+}

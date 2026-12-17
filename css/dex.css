@@ -123,6 +123,8 @@
 .data tbody th { max-width: 17rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #tokens tbody th b { display: inline-block; min-width: 3.25rem; margin-right: 0.5rem; }
 #tokens tbody th span { color: var(--muted); }
+.data .id { color: var(--muted); font-size: 0.75rem; }
+.data .mark { margin-left: 0.125rem; color: var(--muted); }
 .data .spark { display: inline-block; width: 6rem; height: 1.25rem; vertical-align: middle; }
 .data.collapsed tbody tr:nth-child(n + 21) { display: none; }
 .more { margin-top: 0.75rem; padding: 0.375rem 0.875rem; border: 1px solid var(--border); border-radius: 0; background: none; color: var(--text); cursor: pointer; }
