@@ -9,7 +9,7 @@ import { carry, latest } from '../onchain/prices.mjs';
 /** @typedef {import('../onchain/store.mjs').StoredPool} StoredPool */
 /** @typedef {import('../onchain/sources.mjs').Source} Source */
 /** @typedef {import('../onchain/prices.mjs').Valued} Valued */
-/** @typedef {{ pair: string, exchange: string, fee: string, value: number[] }} TokenPool */
+/** `sides` link the other tokens of the pair to their pages. @typedef {{ pair: string, sides: import('../pools/merge.mjs').Side[], exchange: string, fee: string, value: number[] }} TokenPool */
 /** `price` is zero on days without a pool deep enough, and repeats the last one for up to a week; a dollar stablecoin counts as one
  * dollar. `fresh` says whether the last day has a reading of its own. `dollar` marks a dollar stablecoin. `held` is the part of the token held by each exchange that keeps all
  * pools in one contract. `pools` leaves those out and is largest first.
@@ -36,6 +36,12 @@ export function tokenDetails({ store, source, valued, labels, paths }) {
   const days = store.days.length;
   const own = valued.pools.filter(({ pool }) => pool.kind !== 'vault');
   const vaults = valued.pools.filter(({ pool }) => pool.kind === 'vault');
+  const tickers = new Map(store.tokens.map(({ address, ticker }) => [address, ticker]));
+  /** A label links only where it is the token's own ticker. @param {StoredPool} pool @param {string} self */
+  const sidesOf = (pool, self) => labels(pool).map((label, index) => {
+    const asset = pool.assets[index];
+    return { ticker: label, page: asset !== self && label === tickers.get(asset) ? paths.get(asset) ?? null : null };
+  });
   return store.tokens.flatMap(({ address, ticker, name, supply }) => {
     const path = paths.get(address);
     if (!path) return [];
@@ -50,7 +56,8 @@ export function tokenDetails({ store, source, valued, labels, paths }) {
       price: dollar ? store.days.map(() => 1) : carry(readings), fresh: dollar || readings[readings.length - 1] !== null,
       supply: carry(supply),
       held: heldBy(vaults, address, address === source.wrapped.address),
-      pools: pools.map(({ pool, total }) => ({ pair: labels(pool).join('/'), exchange: pool.exchange, fee: feeLabel(pool), value: total })),
+      pools: pools.map(({ pool, total }) => ({ pair: labels(pool).join('/'), exchange: pool.exchange, fee: feeLabel(pool), value: total,
+        sides: sidesOf(pool, address) })),
     }];
   });
 }

@@ -1,5 +1,5 @@
 /* Joins the site's own pool readings with the Smart Router's list of the largest pools: one row per pool, largest first.
- * Exports: mergePools, shortId and the PoolRow and OwnPool types. Dependencies: onchain/prices, venues, pools/list types.
+ * Exports: mergePools, shortId and the PoolRow, Side and OwnPool types. Dependencies: onchain/prices, venues, pools/list types.
  * A list row is valued with the prices of this site where it has all of them, otherwise with the value in the list. */
 // @ts-check
 import { carry, latest } from '../onchain/prices.mjs';
@@ -12,12 +12,14 @@ import { venueName } from '../venues.mjs';
 /** @typedef {import('./list.mjs').ListPool} ListPool */
 /** @typedef {import('./list.mjs').ListToken} ListToken */
 /** @typedef {import('./list.mjs').ChainNames} ChainNames */
+/** A token of a pair and its page; a token is linked by its address, so a copy of a ticker is not, and only under its own
+ * ticker, so a Curve pool's WETH shown as ETH is not. @typedef {{ ticker: string, page: string | null }} Side */
 /** `value` has a reading a day for the site's own pools and one reading for the others. `held` amounts are null where the
  * decimals are unknown. `estimate` marks the list's own value; `id` is a short pool id, set only where pools look the same.
- * @typedef {{ pair: string, exchange: string, fee: string, value: number[], held?: { ticker: string, amount: number | null }[], id?: string, hook?: boolean, estimate?: boolean }} PoolRow */
+ * @typedef {{ pair: string, exchange: string, fee: string, value: number[], held?: { ticker: string, amount: number | null }[], sides?: Side[], id?: string, hook?: boolean, estimate?: boolean }} PoolRow */
 /** `labels` name the pool's assets. @typedef {{ pool: StoredPool, total: number[], labels: string[], fee: string }} OwnPool */
 /** @typedef {{ pool: StoredPool }} Vault */
-/** @typedef {{ source: Source, tickers: Map<string, string>, reserved: Set<string>, units: Map<string, number>, decimals: Map<string, number | null>, names: ChainNames, holdings: Map<string, Map<string, number>> }} Context */
+/** `paths` holds the page of each token by address. @typedef {{ source: Source, tickers: Map<string, string>, paths: Map<string, string>, reserved: Set<string>, units: Map<string, number>, decimals: Map<string, number | null>, names: ChainNames, holdings: Map<string, Map<string, number>> }} Context */
 
 /** Listed amounts that add up to more than this share of what the shared contract holds are not believed. */
 const SLACK = 1.02;
@@ -95,17 +97,19 @@ function listRow(pool, context, doubtful) {
   const { source, units } = context;
   const exchange = venueName(source.chainId, pool.dex);
   const twice = pool.tokens.filter(({ address }) => address === source.wrapped.address).length > 1;
+  const unwrapped = twice ? pool.tokens.findIndex(({ address }) => address === source.wrapped.address) : -1;
   const held = pool.tokens.map((token, index) => ({
-    ticker: twice && index === pool.tokens.findIndex(({ address }) => address === source.wrapped.address) ? source.native : tickerOf(context, token),
+    ticker: index === unwrapped ? source.native : tickerOf(context, token),
     amount: amountOf(context, token),
   }));
+  const sides = pool.tokens.map(({ address }, index) => ({ ticker: held[index].ticker, page: index === unwrapped ? null : context.paths.get(address) ?? null }));
   const priced = pool.tokens.every(({ address }, index) => held[index].amount !== null && units.has(address));
   const trusted = pool.liquidity_basis !== 'positions' || pool.tokens.every(({ address }) => !doubtful.has(`${exchange} ${address}`));
   const estimate = !(priced && trusted);
   const value = estimate ? pool.liquidity_usd
     : pool.tokens.reduce((total, { address }, index) => total + (held[index].amount ?? 0) * (units.get(address) ?? 0), 0);
   return { pair: held.map(({ ticker }) => ticker).join('/'), exchange, fee: feeOf(pool),
-    value: [value], held, id: shortId(pool.id), hook: Boolean(pool.hooks), estimate };
+    value: [value], held, sides, id: shortId(pool.id), hook: Boolean(pool.hooks), estimate };
 }
 
 /** Short ids stay only where the pair, exchange and fee are the same as in another row. @param {PoolRow[]} rows */
@@ -117,17 +121,18 @@ function keepIdsOfLookalikes(rows) {
   for (const row of rows) if ((counts.get(key(row)) ?? 0) < 2) row.id = '';
 }
 
-/** @param {{ own: OwnPool[], vaults: Vault[], source: Source, tickers: Map<string, string>, decimals: Map<string, number>, price: Map<string, Series>, list: List | null, names: ChainNames }} input
+/** @param {{ own: OwnPool[], vaults: Vault[], source: Source, tickers: Map<string, string>, paths: Map<string, string>, decimals: Map<string, number>, price: Map<string, Series>, list: List | null, names: ChainNames }} input
  * @returns {PoolRow[]} */
-export function mergePools({ own, vaults, source, tickers, decimals, price, list, names }) {
+export function mergePools({ own, vaults, source, tickers, paths, decimals, price, list, names }) {
   /** @type {PoolRow[]} */
   const rows = own.map(({ pool, total, labels, fee }) => ({ pair: labels.join('/'), exchange: pool.exchange, fee, value: total, id: shortId(pool.address),
-    hook: false, estimate: false, held: labels.map((ticker, index) => ({ ticker, amount: latest(carry(pool.held[index])) })) }));
+    hook: false, estimate: false, held: labels.map((ticker, index) => ({ ticker, amount: latest(carry(pool.held[index])) })),
+    sides: labels.map((ticker, index) => ({ ticker, page: ticker === tickers.get(pool.assets[index]) ? paths.get(pool.assets[index]) ?? null : null })) }));
   if (list) {
     const units = new Map([...source.dollars.map(({ address }) => /** @type {[string, number]} */ ([address, 1])),
       ...[...price].map(([address, series]) => /** @type {[string, number]} */ ([address, latest(carry(series))])).filter(([, unit]) => unit > 0)]);
     /** @type {Context} */
-    const context = { source, tickers, units, decimals, names, holdings: holdingsOf(vaults, source.wrapped.address),
+    const context = { source, tickers, paths, units, decimals, names, holdings: holdingsOf(vaults, source.wrapped.address),
       reserved: new Set([...tickers.values()].map(fold)) };
     const doubtful = overdrawn(list, context);
     const seen = new Set(own.map(({ pool }) => pool.address.toLowerCase()));
