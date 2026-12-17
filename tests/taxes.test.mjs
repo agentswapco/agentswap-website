@@ -84,6 +84,7 @@ test('the built tax pages list every measured tax, and token pages give the same
   for (const chain of CHAINS) {
     const { tokens } = JSON.parse(readFileSync(new URL(`../data/dex-taxes/${chain.slug}.json`, import.meta.url), 'utf8'));
     const page = read(`taxes/${chain.slug}`);
+    assert.match(page, /No tax found does not mean that a token can be sold/, `${chain.slug}: no claim that an untaxed token can be sold`);
     const taxed = tokens.filter(({ tax_bps: bps }) => bps > 0);
     const shown = [...page.matchAll(/<code class="address">(0x[0-9a-f]{40})<\/code>/g)].map(([, token]) => token);
     assert.equal(shown.length, Math.min(taxed.length, 1000), `${chain.slug}: the table holds every taxed token up to its limit`);
