@@ -25,8 +25,8 @@ export const taxPath = (chain) => `${HUB}/${chain.slug}`;
 const rate = (bps) => `${Number((bps / 100).toFixed(2))}%`;
 /** @param {number} time Unix seconds */
 const day = (time) => new Date(time * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-/** @param {TaxRow} row */
-const reach = ({ applies_all_pools: all, taxed_pools: taxed, pools }) => (all ? `all ${pools}` : `${taxed} of ${pools}`);
+/** In the words agreed with the Smart Router: a rate is what a pool received less, and a full one means that nothing arrived. @param {number} bps */
+const received = (bps) => (bps >= 10_000 ? 'Nothing of a simulated transfer arrived' : `A pool received ${rate(bps)} less`);
 
 /** A token with a page links to it; another shows the name in its contract, and says so when that copies a listed ticker.
  * @param {TaxChain} chain @param {TaxRow} row */
@@ -42,10 +42,11 @@ function tokenCell({ pages, names }, { token, symbol }) {
 function taxTable(chains, keep, withChain) {
   const rows = chains.flatMap((chain) => (chain.list?.tokens ?? []).filter((row) => keep(chain, row)).map((row) => ({ chain, row })))
     .sort((a, b) => b.row.pools - a.row.pools || b.row.tax_bps - a.row.tax_bps).slice(0, ROWS);
-  const head = [{ text: 'Token' }, { text: 'Tax' }, { text: 'Pools' }, ...(withChain ? [{ text: 'Chain', left: true }] : []),
+  const head = [{ text: 'Token' }, { text: 'Tax' }, { text: 'Taxed pools' }, { text: 'Pools' }, ...(withChain ? [{ text: 'Chain', left: true }] : []),
     { text: 'Contract', left: true, plain: true }, { text: 'Measured' }, { text: 'Method', left: true }];
   return { shown: rows.length, html: dataTable('taxes', head, rows.map(({ chain, row }) => [
-    { html: tokenCell(chain, row) }, { html: rate(row.tax_bps), sort: row.tax_bps }, { html: reach(row), sort: row.taxed_pools },
+    { html: tokenCell(chain, row) }, { html: `${rate(row.tax_bps)}${row.tax_bps >= 10_000 ? '<span class="id">nothing arrived</span>' : ''}`, sort: row.tax_bps },
+    { html: count(row.taxed_pools), sort: row.taxed_pools }, { html: count(row.pools), sort: row.pools },
     ...(withChain ? [{ html: `<a href="${taxPath(chain.chain)}">${chain.chain.name}</a>` }] : []),
     { html: `<code class="address">${row.token}</code>` }, { html: day(row.measured_at), sort: row.measured_at }, { html: METHODS[row.evidence] },
   ]), 'tokens') };
@@ -61,7 +62,7 @@ function taxTabs(chains, current) {
 const howCard = `<section class="card" aria-labelledby="how"><h2 id="how">How to read these figures</h2>
             <ul>
               <li>The AgentSwap Smart Router sends each token into the constant-product and concentrated pools that hold it, in a simulation, and records how much less a pool received than was sent. Some tokens state their tax in their contract, and some taxes are read from swaps on the chain; the Method column says which.</li>
-              <li>Tax is the highest figure over the pools that were tried, at most 24 of them; Uniswap V4 and other shared contracts are not tried. Pools gives the pools that charged it out of those that hold the token. 100% means that nothing of a simulated transfer arrived.</li>
+              <li>Tax is how much less a pool received than was sent, the highest figure over the pools that were tried: at most 24 constant-product and concentrated pools, never Uniswap V4 or other shared contracts. Taxed pools is the number of pools where a tax was found; Pools counts every pool that holds the token, including those that were not tried. 100% means that nothing of a simulated transfer arrived.</li>
               <li>A token that sells its own fees into the pool during a sale can cost a seller more than this figure. A contract can change its tax at any time, so the date matters.</li>
               <li>The Smart Router lists tokens in at least one pool worth $2,000 or more by its estimate. A token that is not listed has no result here, which does not mean that it has no tax. The wrapped native coin and stablecoins are not measured. Estimates and records that do not say how they were made are left out.</li>
               <li>Names come from the token contracts and are not checked: compare the full contract address before you trade.</li>
@@ -99,7 +100,7 @@ function chainPage(chains, entry) {
   const taxed = rows.filter(({ tax_bps: bps }) => bps > 0);
   const table = taxTable([entry], (_, { tax_bps: bps }) => bps > 0, false);
   const heading = `${chain.name} Token Taxes`;
-  const description = `Token transfer taxes on ${chain.name} measured by the AgentSwap Smart Router: ${count(taxed.length)} tokens with a tax and ${count(rows.length - taxed.length)} without, each with its full contract address.`;
+  const description = `Token transfer taxes on ${chain.name} measured by the AgentSwap Smart Router: ${count(taxed.length)} tokens with a tax, listed with their full contract addresses, and ${count(rows.length - taxed.length)} without.`;
   const body = `        ${taxTabs(chains, chain)}
         <p class="lead">Some tokens keep a part of every transfer. These are the tokens on <a href="/dex/${chain.slug}">${chain.name}</a> for which the AgentSwap Smart Router measured a tax when they were sent into a pool, with their full contract addresses.</p>
         <p class="asof">${taxes ? `From the Smart Router's file of ${listTime(taxes.generated_at)}. ` : ''}${reuseLine}</p>
@@ -108,7 +109,7 @@ function chainPage(chains, entry) {
         <section class="wide" aria-labelledby="taxes">
           <div class="section-head"><h2 id="taxes">Tokens with a tax</h2></div>
           ${table.shown ? table.html : `<p class="note">No token on ${chain.name} has a measured tax in this file.</p>`}
-          ${table.shown < taxed.length ? `<p class="note">The table lists the ${table.shown} tokens held by the most pools, of ${count(taxed.length)} with a tax.</p>` : ''}
+          ${table.shown < taxed.length ? `<p class="note">The table lists the ${count(table.shown)} tokens held by the most pools, of ${count(taxed.length)} with a tax.</p>` : ''}
           ${untaxed(entry)}
         </section>`;
   return { path: taxPath(chain), indexed: taxed.length > 0, html: render({ path: taxPath(chain), heading, description, body, time: taxes?.generated_at ?? 0,
@@ -128,7 +129,7 @@ function hubPage(chains) {
   });
   const names = list(chains.map(({ chain }) => chain.name));
   const heading = 'Token Taxes';
-  const description = `Token transfer taxes measured by the AgentSwap Smart Router on ${names}: ${count(taxed)} tokens with a tax and ${count(all.length - taxed)} without, with full contract addresses.`;
+  const description = `Token transfer taxes measured by the AgentSwap Smart Router on ${names}: ${count(taxed)} tokens with a tax and ${count(all.length - taxed)} without, by chain.`;
   const body = `        ${taxTabs(chains, null)}
         <p class="lead">Some tokens keep a part of every transfer, so a sale returns less than the price suggests. The AgentSwap Smart Router measures this tax by sending each token into its pools in a simulation. Each chain page lists the tokens with a tax and their full contract addresses.</p>
         <p class="asof">${reuseLine}</p>
@@ -151,4 +152,4 @@ export const taxPages = (chains) => [hubPage(chains), ...chains.map((entry) => c
 
 /** The fact on a token page, or null for a token without a measurement. @param {Chain} chain @param {TaxRow | undefined} row */
 export const taxFact = (chain, row) => (row
-  ? `<a href="${taxPath(chain)}">${row.tax_bps ? `${rate(row.tax_bps)} in ${reach(row)} pools` : 'None measured'}</a>` : null);
+  ? `<a href="${taxPath(chain)}">${row.tax_bps ? received(row.tax_bps) : 'None measured'}</a>, ${day(row.measured_at)}` : null);

@@ -56,7 +56,8 @@ test('a tax page cleans names, marks a copied ticker, links by address and shows
     { chain: CHAINS.find(({ slug }) => slug === 'arbitrum'), list: null, pages: new Map(), names: {} }];
   const [hub, base, arbitrum] = taxPages(chains);
   assert.deepEqual([hub.path, base.path, arbitrum.path, base.indexed, arbitrum.indexed], ['/dex/taxes', '/dex/taxes/base', '/dex/taxes/arbitrum', true, false]);
-  assert.match(base.html, new RegExp(`<b><a href="/dex/base/aaa">AAA</a></b></th><td data-value="250">2.5%</td><td data-value="1">all 3</td><td class="left"><code class="address">${A(2)}</code></td>`));
+  assert.match(base.html, new RegExp(`<b><a href="/dex/base/aaa">AAA</a></b></th><td data-value="250">2.5%</td><td data-value="1">1</td><td data-value="3">3</td><td class="left"><code class="address">${A(2)}</code></td>`));
+  assert.match(base.html, /<td data-value="10000">100%<span class="id">nothing arrived<\/span><\/td>/);
   assert.match(base.html, /<b>USDС<\/b><span class="id">not the listed USDC<\/span>/, 'a look-alike name says that it is another token');
   assert.match(base.html, /<b>scriptalert1…<\/b>/);
   assert.match(base.html, /<b>NAMED<\/b>/, 'a name read from the contract fills a missing one');
@@ -67,8 +68,9 @@ test('a tax page cleans names, marks a copied ticker, links by address and shows
   assert.match(hub.html, /<a href="\/dex\/taxes\/base">Base<\/a><\/th><td>5<\/td><td>4<\/td><td>1<\/td>/);
   assert.match(hub.html, /<code class="address">0x2{40}<\/code>/, 'the page for all chains lists the taxed tokens with a page');
   assert.doesNotMatch(hub.html, /0x3{40}/);
-  assert.equal(taxFact(BASE, tokens[0]), '<a href="/dex/taxes/base">None measured</a>');
-  assert.equal(taxFact(BASE, tokens[1]), '<a href="/dex/taxes/base">2.5% in all 3 pools</a>');
+  assert.equal(taxFact(BASE, tokens[0]), '<a href="/dex/taxes/base">None measured</a>, Dec 17, 2026');
+  assert.equal(taxFact(BASE, tokens[1]), '<a href="/dex/taxes/base">A pool received 2.5% less</a>, Dec 17, 2026');
+  assert.equal(taxFact(BASE, tokens[3]), '<a href="/dex/taxes/base">Nothing of a simulated transfer arrived</a>, Dec 17, 2026');
   assert.equal(taxFact(BASE, undefined), null, 'a token without a result gets no statement');
 });
 
@@ -83,7 +85,10 @@ test('the built tax pages list every measured tax, and token pages give the same
     const { tokens } = JSON.parse(readFileSync(new URL(`../data/dex-taxes/${chain.slug}.json`, import.meta.url), 'utf8'));
     const page = read(`taxes/${chain.slug}`);
     const taxed = tokens.filter(({ tax_bps: bps }) => bps > 0);
-    for (const { token } of taxed.slice(0, 1000)) assert.ok(page.includes(`<code class="address">${token}</code>`), `${chain.slug} ${token}`);
+    const shown = [...page.matchAll(/<code class="address">(0x[0-9a-f]{40})<\/code>/g)].map(([, token]) => token);
+    assert.equal(shown.length, Math.min(taxed.length, 1000), `${chain.slug}: the table holds every taxed token up to its limit`);
+    const rates = new Map(taxed.map(({ token, tax_bps: bps }) => [token, bps]));
+    for (const token of shown) assert.ok(rates.has(token), `${chain.slug} ${token} has a measured tax`);
     assert.equal(sitemap.includes(`/dex/taxes/${chain.slug}<`), taxed.length > 0, chain.slug);
     for (const name of readdirSync(new URL(`${chain.slug}/`, dist))) {
       const fact = /Transfer tax<\/dt><dd>(.*?)<\/dd>/.exec(readFileSync(new URL(`${chain.slug}/${name}`, dist), 'utf8'))?.[1];
