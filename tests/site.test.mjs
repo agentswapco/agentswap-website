@@ -44,13 +44,15 @@ test('titles and descriptions are present once and unique', () => {
   }
 });
 
-test('canonical links match the served path and the sitemap lists exactly these pages', () => {
+test('canonical links match the served path and the sitemap lists exactly the pages search engines may list', () => {
   const canonical = pages.map((name) => {
     const links = all(read(name), /<link rel="canonical" href="([^"]+)"/g);
     assert.deepEqual(links, [ORIGIN + pathOf(name)], name);
     return links[0];
   });
-  assert.deepEqual(all(read('sitemap.xml'), /<loc>([^<]+)<\/loc>/g).sort(), canonical.sort());
+  const listed = canonical.filter((_, index) => !read(pages[index]).includes('<meta name="robots" content="noindex">'));
+  assert.ok(listed.length > canonical.length / 2);
+  assert.deepEqual(all(read('sitemap.xml'), /<loc>([^<]+)<\/loc>/g).sort(), listed.sort());
 });
 
 test('internal links, scripts and styles resolve, including anchors', () => {

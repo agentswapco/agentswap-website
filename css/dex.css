@@ -44,6 +44,8 @@
 .facts dt, .tiles dt { color: var(--muted); font-size: 0.75rem; }
 .facts dd { margin: 0; white-space: nowrap; }
 .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: -1px; }
+.facts.fit { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.tiles.fit { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
 .tiles div { padding: 0.75rem 0.875rem 0.5rem; }
 .tiles div + div { border-left: 1px solid var(--border); }
 .tiles dd { margin: 0; font-size: 0.75rem; }

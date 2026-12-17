@@ -10,7 +10,7 @@ export function escapeHtml(text) {
 }
 
 /** @typedef {{ path: string, title: string, description: string, heading: string, crumb: string, summary: string,
- *   body: string, type?: string, layout?: string, styles?: string[], scripts?: string[], jsonLd?: object }} Page */
+ *   body: string, type?: string, layout?: string, styles?: string[], scripts?: string[], jsonLd?: object, noindex?: boolean }} Page */
 
 /** @param {object} data */
 function renderJsonLd(data) {
@@ -28,7 +28,7 @@ function renderHead(page) {
   const scripts = (page.scripts ?? []).map((src) => `\n    <script type="module" src="${src}"></script>`).join('');
   return `    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="${description}">
+    <meta name="description" content="${description}">${page.noindex ? '\n    <meta name="robots" content="noindex">' : ''}
     <meta property="og:title" content="${title}">
     <meta property="og:description" content="${description}">
     <meta property="og:type" content="${page.type ?? 'website'}">

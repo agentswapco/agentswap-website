@@ -52,7 +52,7 @@ function lineTable({ series: [{ values }], format }) {
   /** @type {[string, number][]} */
   const readings = [['7 days ago', values[values.length - 8]], ['30 days ago', values[values.length - 31]],
     [`${values.length}-day high`, Math.max(...values)], [`${values.length}-day low`, Math.min(...values)]];
-  const rows = readings.map(([name, value]) =>
+  const rows = readings.filter(([, value]) => value !== undefined).map(([name, value]) =>
     `<tr><th scope="row">${name}</th><td>${show(value)}</td><td>${delta([value, now], 1)}</td></tr>`);
   return miniTable('<th scope="col">Reading</th><th scope="col">Value</th><th scope="col">Change since</th>', rows);
 }

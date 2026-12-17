@@ -1,5 +1,5 @@
 /* Public names and pool designs for the exchange ids returned by the Smart Router catalog.
- * Exports: DESIGNS, UNREAD, designOf, describeVenues, venueName, venueNames. Dependencies: none; an unknown id stops the snapshot. */
+ * Exports: DESIGNS, UNREAD, designOf, publicNames, describeVenues, venueName, venueNames. Dependencies: none; an unknown id stops the snapshot. */
 // @ts-check
 
 export const DESIGNS = {
@@ -70,6 +70,10 @@ export function designOf(name) {
   if (!venue) throw new Error(`No pool design for ${name}`);
   return venue[1];
 }
+
+/** Every public name, in alphabetical order. @returns {string[]} */
+export const publicNames = () => [...new Set([...Object.values(VENUES), ...UNLISTED, ...Object.values(CHAIN_VENUES).flatMap((ids) => Object.values(ids).flat())]
+  .map(([name]) => name))].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 
 /** Forks whose brand is not identified; they are counted, not named. */
 const UNNAMED = new Set(['BscV2Clone', 'BscV2Dd538e', 'UniV3ForkBase']);

@@ -1,7 +1,7 @@
 /* Chain-dependent wording of the dashboards.
- * Exports: copyFor and the Copy type. Dependencies: notes, model, the source settings of the chain. */
+ * Exports: copyFor and the Copy type. Dependencies: notes, series, the source settings of the chain. */
 // @ts-check
-import { COUNTED_POOL } from './model.mjs';
+import { COUNTED_POOL } from './series.mjs';
 import { list } from './notes.mjs';
 
 /** @typedef {import('../onchain/sources.mjs').Source} Source */

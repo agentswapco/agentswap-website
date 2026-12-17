@@ -9,6 +9,7 @@ import { exchangeRows } from './dashboard/exchanges.mjs';
 import { catalogNote, exchangeNote, hubPoolNote, reuseCard, reuseLine } from './dashboard/notes.mjs';
 import { chainTabs, chartData, dataset, ranges } from './dashboard/page.mjs';
 import { dataTable, exchangeCell, latest, moves, pairCell, ratio, trendCell, valueCell } from './dashboard/rows.mjs';
+import { exchangeLink } from './paths.mjs';
 import { count, longDate } from './tables.mjs';
 import { DESIGNS, UNREAD } from './venues.mjs';
 
@@ -92,7 +93,7 @@ function exchangeTotals(chains) {
 function exchangeTable(exchanges) {
   const head = [{ text: 'Exchange' }, { text: 'Pool design', left: true }, { text: 'Chains', left: true }, { text: 'Liquidity' }, { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
   const rows = exchanges.map(([name, { design, chains, values }]) => [
-    { html: `<b>${escapeHtml(name)}</b>` }, { html: DESIGNS[design] }, { html: chains.length > 2 ? `${chains.length} chains` : chains.join(', ') },
+    { html: `<b>${exchangeLink(name)}</b>` }, { html: DESIGNS[design] }, { html: chains.length > 2 ? `${chains.length} chains` : chains.join(', ') },
     ...(values ? [{ html: usd(latest(values)), sort: latest(values) }, ...moves(values), { html: sparkline(thin(values)) }]
       : [{ html: '–', sort: -1 }, { html: '–', sort: -1 }, { html: '–', sort: -1 }, { html: '' }]),
   ]);

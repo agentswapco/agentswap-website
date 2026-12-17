@@ -9,6 +9,7 @@ import { delta, thin } from '../dashboard/cards.mjs';
 import { list, listTime, reuseCard, reuseLine } from '../dashboard/notes.mjs';
 import { chainTabs, dataset } from '../dashboard/page.mjs';
 import { CHANGE_FLOOR, dataTable, latest, ratio } from '../dashboard/rows.mjs';
+import { exchangeLink } from '../paths.mjs';
 import { count, longDate } from '../tables.mjs';
 import { DESIGNS, UNREAD } from '../venues.mjs';
 import { exchangeCatalog, unlisted } from './catalog.mjs';
@@ -35,7 +36,7 @@ const number = (value) => (value === null ? DASH : { html: count(value), sort: v
 /** The design under the name, shorter where the full one would widen the table. @param {Exchange} exchange */
 const nameCell = ({ name, design }) => {
   const label = design === 'singleton' ? 'Concentrated liquidity, one contract' : design ? DESIGNS[design] : '';
-  return { html: `<b>${escapeHtml(shown(name))}</b>${label ? `<span class="id">${label}</span>` : ''}` };
+  return { html: `<b>${name === 'Unnamed fork' ? shown(name) : exchangeLink(name)}</b>${label ? `<span class="id">${label}</span>` : ''}` };
 };
 
 /** @param {Exchange} exchange @returns {Cell[]} */
@@ -64,7 +65,7 @@ function chainTable(exchanges) {
   const totals = CHAINS.map(({ slug }) => exchanges.reduce((sum, { chains }) => sum + (chains.find((figures) => figures.slug === slug)?.estimate ?? 0), 0));
   const head = [{ text: 'Exchange' }, ...CHAINS.map(({ name }) => ({ text: name }))];
   const rows = exchanges.filter(({ estimate, measured }) => estimate || measured).map(({ name, chains }) => [
-    { html: `<b>${escapeHtml(shown(name))}</b>` },
+    { html: `<b>${name === 'Unnamed fork' ? shown(name) : exchangeLink(name)}</b>` },
     ...CHAINS.map(({ slug }, index) => {
       const figures = chains.find((entry) => entry.slug === slug);
       if (figures?.estimate) return { html: `${usd(figures.estimate)}<span class="id">${percent(figures.estimate / totals[index])}</span>`, sort: figures.estimate };
@@ -81,7 +82,7 @@ function feeRow({ name, listed }) {
   const rest = listed.fees.slice(TIERS_SHOWN).reduce((sum, { value }) => sum + value, 0);
   if (rest > 0) tiers.push(`others: ${percent(rest / listed.value)}`);
   return [
-    { html: `<b>${escapeHtml(shown(name))}</b>` }, { html: count(listed.count), sort: listed.count }, money(listed.value),
+    { html: `<b>${name === 'Unnamed fork' ? shown(name) : exchangeLink(name)}</b>` }, { html: count(listed.count), sort: listed.count }, money(listed.value),
     { html: tiers.join(', ') }, listed.hooked === null ? DASH : { html: percent(listed.hooked), sort: listed.hooked },
   ];
 }
