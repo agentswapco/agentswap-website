@@ -19,7 +19,7 @@ import { exchangeTable, latest, poolTable, tokenTable } from './rows.mjs';
 /** @typedef {import('./exchanges.mjs').ExchangeRow} ExchangeRow */
 /** @typedef {import('../../../js/dex/chart.js').Chart} Chart */
 
-const POOLS_LISTED = 60;
+const POOLS_LISTED = 100;
 
 /** @param {Chain} [current] None on the page for all chains */
 export function chainTabs(current) {
@@ -130,9 +130,10 @@ export function dashboardPage(chain, row, catalogDate, model, source) {
           ${tokenTable(tokens, stocks)}
         </section>
         <section class="wide" aria-labelledby="largest-pools">
-          <div class="section-head"><h2 id="largest-pools">Largest measured pools</h2></div>
+          <div class="section-head"><h2 id="largest-pools">Largest pools</h2></div>
           ${poolTable(pools, POOLS_LISTED)}
-          ${poolNote(model.shared)}
+          ${poolNote(model.shared, model.listedAt === null ? null : { time: model.listedAt, native: source.native, wrapped: source.wrapped.ticker,
+    singletons: model.shared.filter((name) => /Uniswap V4|Infinity/.test(name)), unread: UNREAD[chain.id] })}
         </section>
         ${reference(chain, row, exchanges, exchangeNote(model.shared, copy.counted, 'the pools in the first chart', UNREAD[chain.id]), `${methodCard(copy.method, catalogDate, stocks)}
           ${reuseCard(path, heading, date)}`)}

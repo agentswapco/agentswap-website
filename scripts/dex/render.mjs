@@ -1,5 +1,6 @@
-/* Writes the DEX data section into the built site from the committed snapshot and daily readings.
- * Exports: buildDexPages. Dependencies: hub-page, dashboard/, chains, onchain/sources, data/dex-snapshot.json, data/dex/. */
+/* Writes the DEX data section into the built site from the committed snapshot, daily readings and lists of the largest pools.
+ * Exports: buildDexPages. Dependencies: hub-page, dashboard/, chains, onchain/sources, pools/list, data/dex-snapshot.json,
+ * data/dex/, data/dex-pools/. */
 // @ts-check
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,6 +11,7 @@ import { dashboardPage } from './dashboard/page.mjs';
 import { hubPage } from './hub-page.mjs';
 import { SOURCES } from './onchain/sources.mjs';
 import { loadStore } from './onchain/store.mjs';
+import { loadList, loadNames } from './pools/list.mjs';
 
 /** @typedef {import('./tables.mjs').Row} Row */
 /** @typedef {import('./onchain/store.mjs').Store} Store */
@@ -46,8 +48,12 @@ export async function buildDexPages(destination) {
   const stores = await Promise.all(listed.map(({ source }) => loadStore(source.slug, source.chainId)));
   const unfinished = listed.filter((_, index) => !stores[index].searched).map(({ chain }) => chain.name);
   if (unfinished.length) throw new Error(`The history of ${unfinished.join(', ')} is not complete: run scripts/dex/onchain/update.mjs`);
+  const names = await loadNames();
+  const lists = await Promise.all(listed.map(({ source }) => loadList(source.slug, source.chainId)));
   /** @param {Store[]} days */
-  const modelled = (days) => listed.map((entry, index) => ({ ...entry, model: buildModel(days[index], entry.source) }));
+  const modelled = (days) => listed.map((entry, index) => ({
+    ...entry, model: buildModel(days[index], entry.source, { list: lists[index], names: names[entry.source.chainId] ?? {} }),
+  }));
   const directory = join(destination, 'dex');
   await mkdir(directory, { recursive: true });
   for (const { chain, row, source, model } of modelled(stores)) {
