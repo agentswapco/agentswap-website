@@ -126,9 +126,9 @@ test('names are cleaned and cut, look-alike pools keep a short id and odd fees a
 
 test('no full address or pool id reaches a data page', () => {
   const dex = new URL('../dist/dex/', import.meta.url);
-  for (const name of readdirSync(dex).filter((entry) => entry.endsWith('.html'))) {
+  for (const name of readdirSync(dex, { recursive: true, encoding: 'utf8' }).filter((entry) => entry.endsWith('.html'))) {
     const html = readFileSync(new URL(name, dex), 'utf8');
     assert.doesNotMatch(html, /[0-9a-f]{40}/i, name);
-    if (name !== 'exchanges.html') assert.match(html, /id="largest-pools"/, name);
+    if (!name.includes('/') && name !== 'exchanges.html') assert.match(html, /id="largest-pools"/, name);
   }
 });

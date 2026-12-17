@@ -11,10 +11,11 @@
 /** Copies can load the scripts of this site and nothing else that runs. */
 const POLICY = "script-src 'self' https://static.cloudflareinsights.com; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'";
 
-/** @param {string} pathname @returns {string | null} File behind a data page, null for every other path */
+/** One or two lower-case parts after /dex/: a chain or the exchanges page, then a token or an exchange.
+ * @param {string} pathname @returns {string | null} File behind a data page, null for every other path */
 export function fileOf(pathname) {
   if (pathname === '/dex/') return 'dex/index.html';
-  return /^\/dex\/[a-z]+(-[a-z]+)*$/.test(pathname) && pathname !== '/dex/index' ? `${pathname.slice(1)}.html` : null;
+  return /^\/dex\/[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/.test(pathname) && pathname !== '/dex/index' ? `${pathname.slice(1)}.html` : null;
 }
 
 /** @param {{ request: Request, env: Env }} context @returns {Promise<Response>} */

@@ -29,10 +29,14 @@ function site(stored, release = 'abc') {
 const open = (env, path, headers = {}) => onRequestGet({ request: new Request(`https://example.com${path}`, { headers }), env });
 
 test('every built data page has a daily copy address and nothing else does', async () => {
-  const built = (await readdir(new URL('dex/', dist))).filter((name) => name.endsWith('.html')).map((name) => `dex/${name}`);
+  const built = (await readdir(new URL('dex/', dist), { recursive: true })).filter((name) => name.endsWith('.html')).map((name) => `dex/${name}`);
   const paths = built.map((name) => `/${name}`.replace(/index\.html$/, '').replace(/\.html$/, ''));
   assert.deepEqual(paths.map(fileOf), built);
-  for (const path of ['/dex/index', '/dex/base/', '/dex/base.html', '/dex/release.json', '/dex/snapshot.json', '/dex/../secret', '/dex/a/b', '/dex/Base']) assert.equal(fileOf(path), null, path);
+  for (const path of ['/dex/index', '/dex/base/', '/dex/base.html', '/dex/release.json', '/dex/snapshot.json', '/dex/../secret', '/dex/a/b/c', '/dex/base/../x', '/dex/base//aero', '/dex/base/aero.html', '/dex/base/AERO', '/dex/-a/b', '/dex/Base']) {
+    assert.equal(fileOf(path), null, path);
+  }
+  assert.equal(fileOf('/dex/base/usdc-e'), 'dex/base/usdc-e.html');
+  assert.ok(built.length > 400 && built.some((name) => name.startsWith('dex/exchanges/')), 'token and exchange pages are among them');
 });
 
 test('the daily copy of this release is served', async () => {

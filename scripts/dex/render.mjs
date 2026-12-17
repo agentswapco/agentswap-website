@@ -1,23 +1,60 @@
-/* Writes the DEX data section into the built site from the committed snapshot, daily readings and lists of the largest pools.
- * Exports: buildDexPages. Dependencies: hub-page, exchanges/page, dashboard/, chains, onchain/sources, pools/list, data/dex-snapshot.json,
- * data/dex/, data/dex-pools/. */
+/* Writes the DEX data section into the built site from the committed snapshot, daily readings and lists of the largest pools,
+ * and adds the pages of single tokens and exchanges to the sitemap. Exports: buildDexPages. Dependencies: hub-page, exchanges/,
+ * tokens/page, dashboard/, chains, onchain/sources, pools/list, data/dex-snapshot.json, data/dex/, data/dex-pools/. */
 // @ts-check
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { CHAINS } from './chains.mjs';
 import { buildModel } from './dashboard/model.mjs';
 import { dashboardPage } from './dashboard/page.mjs';
+import { exchangePage } from './exchanges/detail-page.mjs';
+import { exchangeDetails } from './exchanges/detail.mjs';
 import { exchangesPage } from './exchanges/page.mjs';
 import { hubPage } from './hub-page.mjs';
 import { SOURCES } from './onchain/sources.mjs';
 import { loadStore } from './onchain/store.mjs';
 import { loadList, loadNames } from './pools/list.mjs';
+import { indexed, tokenPage } from './tokens/page.mjs';
 
 /** @typedef {import('./tables.mjs').Row} Row */
 /** @typedef {import('./onchain/store.mjs').Store} Store */
 
 const SNAPSHOT = new URL('../../data/dex-snapshot.json', import.meta.url);
+const ORIGIN = 'https://agentswap.co';
+
+/** @typedef {{ chain: import('./chains.mjs').Chain, source: import('./onchain/sources.mjs').Source, model: import('./dashboard/model.mjs').Model }} Modelled */
+
+/** Writes pages below the root of the site and returns those for the sitemap.
+ * @param {string} destination @param {{ path: string, html: string, indexed: boolean }[]} pages @returns {Promise<string[]>} */
+async function writePages(destination, pages) {
+  for (const { path, html } of pages) {
+    const file = join(destination, `${path.slice(1)}.html`);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, html);
+  }
+  return pages.filter((page) => page.indexed).map(({ path }) => path);
+}
+
+/** One page for every token of every chain; each links to the tokens with the same ticker on the other chains. A link goes only to
+ * a page that search engines may list, as the chain pages do. @param {Modelled[]} chains */
+function tokenPages(chains) {
+  const all = chains.flatMap(({ chain, model }) => model.details.map((detail) => ({ chain, detail })));
+  /** @param {string} ticker */
+  const key = (ticker) => ticker.toUpperCase();
+  return chains.flatMap(({ chain, source, model }) => model.details.map((detail) => ({
+    path: detail.path, indexed: indexed(detail),
+    html: tokenPage({ chain, source, detail, days: model.days,
+      others: all.filter((other) => other.chain !== chain && key(other.detail.ticker) === key(detail.ticker) && indexed(other.detail)).map((other) => ({ chain: other.chain, path: other.detail.path })) }),
+  })));
+}
+
+/** Pages built here are listed after the hand-written entries. @param {string} destination @param {string[]} paths @param {string} date */
+async function extendSitemap(destination, paths, date) {
+  const file = join(destination, 'sitemap.xml');
+  const entries = paths.map((path) => `  <url>\n    <loc>${ORIGIN}${path}</loc>\n    <lastmod>${date}</lastmod>\n    <priority>0.5</priority>\n  </url>\n`).join('');
+  await writeFile(file, (await readFile(file, 'utf8')).replace('</urlset>', `${entries}</urlset>`));
+}
 
 /** The page for all chains adds them up day by day, so days after the last one they all have are left out.
  * @param {Store[]} stores @returns {Store[]} */
@@ -57,7 +94,8 @@ export async function buildDexPages(destination) {
   }));
   const directory = join(destination, 'dex');
   await mkdir(directory, { recursive: true });
-  for (const { chain, row, source, model } of modelled(stores)) {
+  const own = modelled(stores);
+  for (const { chain, row, source, model } of own) {
     await writeFile(join(directory, `${chain.slug}.html`), dashboardPage(chain, row, date, model, source));
   }
   const shared = modelled(upToSharedDay(stores));
@@ -66,4 +104,7 @@ export async function buildDexPages(destination) {
   const venues = shared.map((entry, index) => ({ ...entry, venues: lists[index]?.venues ?? null }));
   await writeFile(join(directory, 'exchanges.html'), exchangesPage(venues, times.length ? Math.min(...times) : null));
   await writeFile(join(directory, 'snapshot.json'), snapshot);
+  const days = shared[0].model.days;
+  const exchanges = exchangeDetails(venues).map((detail) => ({ path: detail.path, html: exchangePage(detail, days), indexed: true }));
+  await extendSitemap(destination, await writePages(destination, [...tokenPages(own), ...exchanges]), days[days.length - 1]);
 }
