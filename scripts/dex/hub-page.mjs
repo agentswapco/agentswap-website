@@ -10,7 +10,7 @@ import { catalogNote, exchangeNote, hubPoolNote, reuseCard, reuseLine } from './
 import { chainTabs, chartData, dataset, ranges } from './dashboard/page.mjs';
 import { dataTable, exchangeCell, latest, moves, pairCell, ratio, trendCell, valueCell } from './dashboard/rows.mjs';
 import { count, longDate } from './tables.mjs';
-import { DESIGNS } from './venues.mjs';
+import { DESIGNS, UNREAD } from './venues.mjs';
 
 /** @typedef {import('./tables.mjs').Row} Row */
 /** @typedef {import('./dashboard/model.mjs').Model} Model */
@@ -19,7 +19,6 @@ import { DESIGNS } from './venues.mjs';
 
 const HEADING = 'DEX List by Chain';
 const POOLS_LISTED = 40;
-const EXCHANGES_LISTED = 15;
 /** Ethereum for ETH and BNB Smart Chain for BNB. */
 const PRICE_CHAINS = new Set([1, 56]);
 const NOTES = {
@@ -35,6 +34,7 @@ const DESIGN_NOTES = `<section class="card" aria-labelledby="types"><h2 id="type
             <li><strong>Stable and weighted pools.</strong> Tuned for tokens that trade near the same value, or for baskets with fixed weights.</li>
             <li><strong>Liquidity bins.</strong> Liquidity sits in small price steps, so a trade that stays inside one step keeps the same price.</li>
             <li><strong>Oracle-priced.</strong> The pool quotes from an outside price feed instead of only its own balances.</li>
+            <li><strong>Proactive market maker.</strong> The pool quotes around a reference price that its owner or its settings set, and keeps most of its depth near that price.</li>
           </ul>
         </section>`;
 
@@ -91,7 +91,7 @@ function exchangeTotals(chains) {
 /** @param {ReturnType<typeof exchangeTotals>} exchanges */
 function exchangeTable(exchanges) {
   const head = [{ text: 'Exchange' }, { text: 'Pool design', left: true }, { text: 'Chains', left: true }, { text: 'Liquidity' }, { text: '7d' }, { text: '30d' }, { text: '90-day liquidity', plain: true }];
-  const rows = exchanges.slice(0, EXCHANGES_LISTED).map(([name, { design, chains, values }]) => [
+  const rows = exchanges.map(([name, { design, chains, values }]) => [
     { html: `<b>${escapeHtml(name)}</b>` }, { html: DESIGNS[design] }, { html: chains.length > 2 ? `${chains.length} chains` : chains.join(', ') },
     ...(values ? [{ html: usd(latest(values)), sort: latest(values) }, ...moves(values), { html: sparkline(thin(values)) }]
       : [{ html: '–', sort: -1 }, { html: '–', sort: -1 }, { html: '–', sort: -1 }, { html: '' }]),
@@ -148,7 +148,7 @@ export function hubPage(chains, catalogDate) {
           <div class="section-head"><h2 id="exchanges">Exchanges</h2></div>
           ${exchangeTable(exchanges)}
           <p class="note"><a href="/dex/exchanges">Compare all exchanges</a>, with their pool counts, the Smart Router's estimates and the fee tiers of their largest pools.</p>
-          ${exchangeNote(shared, 'the ETH or BNB, main stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin", [])}
+          ${exchangeNote(shared, 'the ETH or BNB, main stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin", [...new Set(chains.flatMap(({ chain }) => UNREAD[chain.id]))])}
         </section>
         <section class="wide" aria-labelledby="largest-pools">
           <div class="section-head"><h2 id="largest-pools">Largest pools on all chains</h2></div>
