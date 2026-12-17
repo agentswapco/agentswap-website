@@ -1,6 +1,6 @@
 /* Every exchange of the DEX pages side by side: the Smart Router's pool counts and estimates on each chain, joined with the
  * liquidity measured here and with the largest pools of each chain.
- * Exports: exchangeCatalog, rankOf and the Exchange, OnChain, ChainInput types. Dependencies: venues, dashboard/exchanges, dashboard/rows. */
+ * Exports: exchangeCatalog, rankOf, unlisted and the Exchange, OnChain, ChainInput types. Dependencies: venues, dashboard/exchanges, dashboard/rows. */
 // @ts-check
 import { exchangeRows } from '../dashboard/exchanges.mjs';
 import { latest } from '../dashboard/rows.mjs';
@@ -89,6 +89,11 @@ function finish(exchange) {
 
 /** On a chain, the Smart Router's estimate, or the liquidity measured here where it has none. @param {Exchange} exchange */
 export const rankOf = ({ chains }) => chains.reduce((total, { estimate, measured }) => total + (estimate ?? (measured ? latest(measured) : 0)), 0);
+
+/** Exchanges, or exchanges on a chain, measured here that the Smart Router has no figure for. @param {Exchange[]} exchanges @param {(name: string) => string} shown */
+export const unlisted = (exchanges, shown) => exchanges.flatMap(({ name, estimate, chains }) => (estimate === null
+  ? (chains.some(({ measured }) => measured) ? [shown(name)] : [])
+  : chains.filter((figures) => figures.estimate === null && figures.measured).map(({ chain }) => `${shown(name)} on ${chain}`)));
 
 /** Largest first by `rankOf`, then by name. @param {ChainInput[]} chains @returns {Exchange[]} */
 export function exchangeCatalog(chains) {

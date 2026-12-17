@@ -10,7 +10,7 @@ import { catalogNote, exchangeNote, hubPoolNote, reuseCard, reuseLine } from './
 import { chainTabs, chartData, dataset, ranges } from './dashboard/page.mjs';
 import { dataTable, exchangeCell, latest, moves, pairCell, ratio, trendCell, valueCell } from './dashboard/rows.mjs';
 import { count, longDate } from './tables.mjs';
-import { DESIGNS, UNREAD } from './venues.mjs';
+import { DESIGNS } from './venues.mjs';
 
 /** @typedef {import('./tables.mjs').Row} Row */
 /** @typedef {import('./dashboard/model.mjs').Model} Model */
@@ -148,7 +148,7 @@ export function hubPage(chains, catalogDate) {
           <div class="section-head"><h2 id="exchanges">Exchanges</h2></div>
           ${exchangeTable(exchanges)}
           <p class="note"><a href="/dex/exchanges">Compare all exchanges</a>, with their pool counts, the Smart Router's estimates and the fee tiers of their largest pools.</p>
-          ${exchangeNote(shared, 'the ETH or BNB, main stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin", [...new Set(chains.flatMap(({ chain }) => UNREAD[chain.id]))])}
+          ${exchangeNote(shared, 'the ETH or BNB, main stablecoins and listed tokens', "pools that pair a listed token with the chain's own coin or a dollar stablecoin", [])}
         </section>
         <section class="wide" aria-labelledby="largest-pools">
           <div class="section-head"><h2 id="largest-pools">Largest pools on all chains</h2></div>

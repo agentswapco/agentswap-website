@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 
-import { exchangeCatalog, rankOf } from '../scripts/dex/exchanges/catalog.mjs';
+import { exchangeCatalog, rankOf, unlisted } from '../scripts/dex/exchanges/catalog.mjs';
 import { checkList, importLists, loadList } from '../scripts/dex/pools/list.mjs';
 import { A } from './fake-chain.mjs';
 
@@ -39,7 +39,7 @@ test('exchange rows are kept without their factory, whole or not at all', async 
 const chain = (id, name, slug) => ({ id, name, slug });
 const base = {
   chain: chain(8453, 'Base', 'base'), row: { chainId: 8453, venues: [] },
-  venues: [venue('AerodromeSlipstream', 10, 5, 100), venue('AerodromeSlipstream', 4, 2, 50), venue('BscV2Clone', 7, 3, 30), venue('UniswapV4', 100, 10, 1000), venue('Mystery', 1, 1, 5)],
+  venues: [venue('AerodromeSlipstream', 10, 5, 100), venue('AerodromeSlipstream', 4, 2, 50), venue('BscV2Clone', 7, 3, 30), venue('UniswapV4', 100, 10, 1000), venue('Mystery', 1, 1, 5), venue('AerodromeV2', 2, 1, 7)],
   model: {
     exchanges: new Map([['Aerodrome Slipstream', [1, 2]], ['WindSwap V3', [1, 1]], ['Uniswap V4', [500, 900]]]),
     pools: [
@@ -52,13 +52,14 @@ const base = {
 };
 const ethereum = {
   chain: chain(1, 'Ethereum', 'ethereum'), row: { chainId: 1, venues: [] }, venues: [venue('UniswapV4', 50, 5, 200)],
-  model: { exchanges: new Map([['Curve', [10, 20]], ['Uniswap V4', [100, 150]]]), pools: [{ pair: 'X/Y', exchange: 'Curve', fee: 'Variable', value: [5, 20] }] },
+  model: { exchanges: new Map([['Curve', [10, 20]], ['Uniswap V4', [100, 150]], ['Aerodrome V2', [3, 4]]]), pools: [{ pair: 'X/Y', exchange: 'Curve', fee: 'Variable', value: [5, 20] }] },
 };
 
 test('exchanges join the counts of all chains with the liquidity measured here and the largest pools', () => {
   const rows = exchangeCatalog([base, ethereum]);
   const find = (name) => rows.find((row) => row.name === name);
-  assert.deepEqual(rows.slice(0, 5).map(({ name }) => name), ['Uniswap V4', 'Aerodrome Slipstream or WindSwap V3', 'Unnamed fork', 'Curve', 'Mystery']);
+  assert.deepEqual(rows.slice(0, 6).map(({ name }) => name), ['Uniswap V4', 'Aerodrome Slipstream or WindSwap V3', 'Unnamed fork', 'Curve', 'Aerodrome V2', 'Mystery']);
+  assert.deepEqual(unlisted(rows, (name) => name), ['Curve', 'Aerodrome V2 on Ethereum'], 'a gap on one chain is named with the chain');
   const shared = find('Aerodrome Slipstream or WindSwap V3');
   assert.deepEqual([shared.pools, shared.valued, shared.estimate, shared.measured, shared.design], [14, 7, 150, [2, 3], 'concentrated'], 'forks that share an id share a row');
   assert.equal(find('Aerodrome Slipstream'), undefined);

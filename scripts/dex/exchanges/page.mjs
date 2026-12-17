@@ -11,7 +11,7 @@ import { chainTabs, dataset } from '../dashboard/page.mjs';
 import { CHANGE_FLOOR, dataTable, latest, ratio } from '../dashboard/rows.mjs';
 import { count, longDate } from '../tables.mjs';
 import { DESIGNS, UNREAD } from '../venues.mjs';
-import { exchangeCatalog } from './catalog.mjs';
+import { exchangeCatalog, unlisted } from './catalog.mjs';
 import { aboutCard, allNote, chainNote, feeNote } from './notes.mjs';
 
 /** @typedef {import('./catalog.mjs').Exchange} Exchange */
@@ -21,6 +21,7 @@ import { aboutCard, allNote, chainNote, feeNote } from './notes.mjs';
 const PATH = '/dex/exchanges';
 const HEADING = 'DEX Exchanges Compared';
 const FEE_ROWS = 30;
+const FEE_POOLS = 3;
 const TIERS_SHOWN = 4;
 const DASH = { html: '–', sort: -1 };
 
@@ -44,7 +45,7 @@ function row(exchange) {
   return [
     nameCell(exchange),
     { html: present.length > 1 ? `<span title="${present.join(', ')}">${present.length} chains</span>` : present.join(''), sort: present.length },
-    number(pools), number(valued), money(estimate),
+    number(pools), number(valued), valued === 0 ? DASH : money(estimate),
     ...(measured ? [money(latest(measured)), { html: delta(measured, 30, CHANGE_FLOOR), sort: ratio(measured, 30, CHANGE_FLOOR) }, { html: sparkline(thin(measured)) }]
       : [DASH, DASH, { html: '' }]),
     { html: largest ? `<b>${escapeHtml(largest.pair)}</b> <span class="flat">${escapeHtml(largest.chain)}</span>` : '–' },
@@ -88,7 +89,7 @@ function feeRow({ name, listed }) {
 /** @param {Exchange[]} exchanges */
 function feeTable(exchanges) {
   const head = [{ text: 'Exchange' }, { text: 'Listed pools' }, { text: 'Their liquidity' }, { text: 'Fee tiers by liquidity', left: true, plain: true }, { text: 'With a hook' }];
-  const rows = exchanges.filter(({ listed }) => listed.count >= 3).sort((a, b) => b.listed.value - a.listed.value).slice(0, FEE_ROWS).map(feeRow);
+  const rows = exchanges.filter(({ listed }) => listed.count >= FEE_POOLS).sort((a, b) => b.listed.value - a.listed.value).slice(0, FEE_ROWS).map(feeRow);
   return dataTable('fee-tiers', head, rows, 'exchanges');
 }
 
@@ -115,7 +116,7 @@ export function exchangesPage(chains, listedAt) {
   const total = summary(exchanges);
   const names = list(chains.map(({ chain }) => chain.name));
   const unread = [...new Set(chains.flatMap(({ chain }) => UNREAD[chain.id]))];
-  const missing = exchanges.filter(({ estimate, measured }) => estimate === null && measured).map(({ name }) => shown(name));
+  const missing = unlisted(exchanges, shown);
   const listed = listedAt === null ? '' : `Pool counts and estimates from the AgentSwap Smart Router at ${listTime(listedAt)}. `;
   const description = `${total.named} decentralized exchanges on ${names} compared: ${count(total.pools)} pools, ${usd(total.estimate)} of estimated liquidity, ${usd(total.measured)} measured, and the fee tiers of the largest pools.`;
   const body = `        ${chainTabs('exchanges')}
@@ -140,7 +141,7 @@ export function exchangesPage(chains, listedAt) {
         <section class="wide" aria-labelledby="fees">
           <div class="section-head"><h2 id="fees">Fee tiers of the largest pools</h2></div>
           ${feeTable(exchanges)}
-          ${feeNote}
+          ${feeNote(FEE_ROWS, FEE_POOLS)}
         </section>
         <div class="cards">
         ${aboutCard}
