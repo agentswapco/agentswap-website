@@ -40,7 +40,7 @@ function topTiles({ detail }, { liquidity, held }, stock, start) {
   const { price: prices, supply } = detail;
   const price = from(prices, start);
   const items = [
-    { label: 'Price', value: indexed(detail) ? priceText(latest(price)) : '–', values: price },
+    { label: 'Price', value: indexed(detail) ? priceText(latest(price)) : '–', values: price, floor: indexed(detail) ? 0 : Number.POSITIVE_INFINITY },
     { label: 'Pool liquidity', value: usd(latest(liquidity)), values: from(liquidity, start), floor: CHANGE_FLOOR },
   ];
   if (latest(held) > 0) items.push({ label: 'Held by shared contracts', value: usd(latest(held)), values: from(held, start), floor: CHANGE_FLOOR });
@@ -125,7 +125,7 @@ export function tokenPage(input) {
         ${topTiles(input, totals, stock, start)}
         ${plotted ? `<div class="section-head"><h2 id="trends">Price and liquidity</h2>${ranges()}</div>
           <div class="cards">
-          ${charts.price.series[0].values.some((value) => value > 0) ? chartCard('price', window, charts.price, `From the pool that sets the price each day. A day without a deep enough pool shows the last price for up to a week, then zero.`) : ''}
+          ${latest(price) > 0 ? chartCard('price', window, charts.price, `From the pool that sets the price each day. A day without a deep enough pool shows the last price for up to a week, then zero.`) : ''}
           ${charts.liquidity ? chartCard('liquidity', window, charts.liquidity, 'Both sides of the measured pools that hold the token, grouped by exchange.') : ''}
           </div>` : ''}
         <section class="wide" aria-labelledby="token-pools">
