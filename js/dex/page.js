@@ -16,7 +16,10 @@ function slice({ days, charts }, range) {
   return { days: days.slice(-range), charts: Object.fromEntries(cut) };
 }
 
+/** Tables work on every page; charts and live facts only where the page has them. */
 function start() {
+  bindTables();
+  void showLiveFacts();
   const source = document.getElementById('chart-data')?.textContent;
   if (!source) return;
   /** @type {PageData} */
@@ -35,8 +38,6 @@ function start() {
       for (const element of plots) element.innerHTML = plot(shown.days, shown.charts[element.dataset.chart ?? '']);
     });
   }
-  bindTables();
-  void showLiveFacts();
 }
 
 start();
