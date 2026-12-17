@@ -36,6 +36,12 @@ export function tokenDetails({ store, source, valued, labels, paths }) {
   const days = store.days.length;
   const own = valued.pools.filter(({ pool }) => pool.kind !== 'vault');
   const vaults = valued.pools.filter(({ pool }) => pool.kind === 'vault');
+  const tickers = new Map(store.tokens.map(({ address, ticker }) => [address, ticker]));
+  /** A label links only where it is the token's own ticker. @param {StoredPool} pool @param {string} self */
+  const sidesOf = (pool, self) => labels(pool).map((label, index) => {
+    const asset = pool.assets[index];
+    return { ticker: label, page: asset !== self && label === tickers.get(asset) ? paths.get(asset) ?? null : null };
+  });
   return store.tokens.flatMap(({ address, ticker, name, supply }) => {
     const path = paths.get(address);
     if (!path) return [];
@@ -51,7 +57,7 @@ export function tokenDetails({ store, source, valued, labels, paths }) {
       supply: carry(supply),
       held: heldBy(vaults, address, address === source.wrapped.address),
       pools: pools.map(({ pool, total }) => ({ pair: labels(pool).join('/'), exchange: pool.exchange, fee: feeLabel(pool), value: total,
-        sides: labels(pool).map((label, index) => ({ ticker: label, page: pool.assets[index] === address ? null : paths.get(pool.assets[index]) ?? null })) })),
+        sides: sidesOf(pool, address) })),
     }];
   });
 }

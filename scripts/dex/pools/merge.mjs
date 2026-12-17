@@ -12,7 +12,8 @@ import { venueName } from '../venues.mjs';
 /** @typedef {import('./list.mjs').ListPool} ListPool */
 /** @typedef {import('./list.mjs').ListToken} ListToken */
 /** @typedef {import('./list.mjs').ChainNames} ChainNames */
-/** A token of a pair and its page; a token is linked by its address, so a copy of a ticker is not. @typedef {{ ticker: string, page: string | null }} Side */
+/** A token of a pair and its page; a token is linked by its address, so a copy of a ticker is not, and only under its own
+ * ticker, so a Curve pool's WETH shown as ETH is not. @typedef {{ ticker: string, page: string | null }} Side */
 /** `value` has a reading a day for the site's own pools and one reading for the others. `held` amounts are null where the
  * decimals are unknown. `estimate` marks the list's own value; `id` is a short pool id, set only where pools look the same.
  * @typedef {{ pair: string, exchange: string, fee: string, value: number[], held?: { ticker: string, amount: number | null }[], sides?: Side[], id?: string, hook?: boolean, estimate?: boolean }} PoolRow */
@@ -126,7 +127,7 @@ export function mergePools({ own, vaults, source, tickers, paths, decimals, pric
   /** @type {PoolRow[]} */
   const rows = own.map(({ pool, total, labels, fee }) => ({ pair: labels.join('/'), exchange: pool.exchange, fee, value: total, id: shortId(pool.address),
     hook: false, estimate: false, held: labels.map((ticker, index) => ({ ticker, amount: latest(carry(pool.held[index])) })),
-    sides: labels.map((ticker, index) => ({ ticker, page: paths.get(pool.assets[index]) ?? null })) }));
+    sides: labels.map((ticker, index) => ({ ticker, page: ticker === tickers.get(pool.assets[index]) ? paths.get(pool.assets[index]) ?? null : null })) }));
   if (list) {
     const units = new Map([...source.dollars.map(({ address }) => /** @type {[string, number]} */ ([address, 1])),
       ...[...price].map(([address, series]) => /** @type {[string, number]} */ ([address, latest(carry(series))])).filter(([, unit]) => unit > 0)]);

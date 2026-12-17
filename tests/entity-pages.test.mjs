@@ -125,4 +125,14 @@ test('every token of every chain and every named exchange has a built page, link
   for (const path of ['/dex/index', '/dex/base', '/dex/robinhood-chain', '/dex/exchanges', '/dex/exchanges/uniswap-v3']) assert.match(read(path), bothLinked, `${path} links the tokens of a pool`);
   assert.match(read('/dex/base/aero'), /<b><a href="\/dex\/base\/usdc">USDC<\/a><\/b>|<b>AERO\/<a href="\/dex\/base\/(usdc|weth)">/, 'a token page links the other token of its pools');
   assert.doesNotMatch(read('/dex/base/aero'), /href="\/dex\/base\/aero"/, 'but not itself');
+  const pages = ['/dex/index', '/dex/exchanges', ...CHAINS.map(({ slug }) => `/dex/${slug}`), ...EXCHANGE_NAMES.slice(0, 5).map((name) => `/dex/exchanges/${slugOf(name)}`)];
+  let checked = 0;
+  for (const page of pages) {
+    for (const [, path, text] of read(page).matchAll(/<a href="(\/dex\/(?!exchanges\/)[a-z0-9-]+\/[a-z0-9-]+)">([^<]+)<\/a>/g)) {
+      const heading = /<h1[^>]*>(?:<span[^>]*>[^<]*<\/span>)?([^<]+)/.exec(read(path))?.[1] ?? '';
+      assert.ok(heading.startsWith(`${text.replace(/&lt;|&gt;/g, '')} Price and Liquidity`), `${page}: ${text} links to ${path} (${heading})`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 500, `${checked} token links checked`);
 });
