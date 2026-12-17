@@ -24,8 +24,13 @@ const SLACK = 1.02;
 /** Letters, digits, currency signs and a few marks; the rest of a contract's name is dropped. */
 const NOT_NAME = /[^\p{L}\p{N}\p{Sc}_+-]/gu;
 const LONGEST = 12;
-/** A whole fee is not a real one: DODO pools come with it when their fee is not known. */
+/** A fee is in millionths; DODO private pools can set the whole of it, more is no fee. */
 const WHOLE = 1_000_000;
+/** Cyrillic and Greek capitals that look like Latin ones, so that a copied ticker is found. */
+const LOOKALIKE = new Map([...'АВСЕНІЈКМОРЅТХУ'].map((letter, index) => [letter, 'ABCEHIJKMOPSTXY'[index]])
+  .concat([...'ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ'].map((letter, index) => [letter, 'ABEZHIKMNOPTYX'[index]])));
+/** @param {string} name */
+const fold = (name) => [...name.toUpperCase()].map((letter) => LOOKALIKE.get(letter) ?? letter).join('');
 
 /** @param {string} id */
 export const shortId = (id) => `${id.slice(0, 6)}…${id.slice(-4)}`;
@@ -57,10 +62,10 @@ function amountOf({ decimals, names }, { address, amount, decimals: listed }) {
 function tickerOf({ tickers, reserved, names }, { address, symbol }) {
   const listed = tickers.get(address);
   if (listed) return listed;
-  const clean = (symbol ?? names[address]?.symbol ?? '').normalize('NFKC').replace(NOT_NAME, '');
-  const name = clean.length > LONGEST ? `${clean.slice(0, LONGEST)}…` : clean;
+  const letters = [...(symbol ?? names[address]?.symbol ?? '').normalize('NFKC').replace(NOT_NAME, '')];
+  const name = letters.length > LONGEST ? `${letters.slice(0, LONGEST).join('')}…` : letters.join('');
   if (!name) return shortId(address);
-  return reserved.has(name.toUpperCase()) ? `${name} ${shortId(address)}` : name;
+  return reserved.has(fold(name)) ? `${name} ${shortId(address)}` : name;
 }
 
 /** Tokens whose amounts in the list's pools of a shared contract add up to more than the contract held, or cannot be checked.
@@ -83,7 +88,7 @@ function overdrawn(list, context) {
 }
 
 /** In millionths; null for a fee that changes. @param {ListPool} pool */
-const feeOf = ({ fee }) => (fee === null ? 'Variable' : fee >= WHOLE ? '–' : `${Number((fee / 10_000).toPrecision(6))}%`);
+const feeOf = ({ fee }) => (fee === null ? 'Variable' : fee > WHOLE ? '–' : `${Number((fee / 10_000).toPrecision(6))}%`);
 
 /** @param {ListPool} pool @param {Context} context @param {Set<string>} doubtful @returns {PoolRow} */
 function listRow(pool, context, doubtful) {
@@ -123,7 +128,7 @@ export function mergePools({ own, vaults, source, tickers, decimals, price, list
       ...[...price].map(([address, series]) => /** @type {[string, number]} */ ([address, latest(carry(series))])).filter(([, unit]) => unit > 0)]);
     /** @type {Context} */
     const context = { source, tickers, units, decimals, names, holdings: holdingsOf(vaults, source.wrapped.address),
-      reserved: new Set([...tickers.values()].map((ticker) => ticker.toUpperCase())) };
+      reserved: new Set([...tickers.values()].map(fold)) };
     const doubtful = overdrawn(list, context);
     const seen = new Set(own.map(({ pool }) => pool.address.toLowerCase()));
     for (const pool of list.top_pools.filter(({ id }) => !seen.has(id) && seen.add(id))) rows.push(listRow(pool, context, doubtful));

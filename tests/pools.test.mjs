@@ -20,13 +20,15 @@ const file = (pools, fields = {}) => ({ chain_id: 1, generated_at: 1797480000, v
 const E18 = 10n ** 18n;
 
 test('a list is taken whole with the fields in use, or not at all', () => {
-  const { list } = checkList(file([row(A(7).toUpperCase().replace('0X', '0x'), [token(WETH, E18), token(USD, 3_000_000)], { fee: 1_000_000 })]), 1);
+  const { list } = checkList(file([row(A(7).toUpperCase().replace('0X', '0x'), [token(WETH, E18), token(USD, 3_000_000, { decimals: 200 })], { fee: 8_388_608 })]), 1);
+  assert.deepEqual([list.top_pools[0].fee, list.top_pools[0].tokens[1].decimals], [8_388_608, null], 'odd values the page can show do not drop the list');
   assert.deepEqual(Object.keys(list.top_pools[0]).sort(), ['dex', 'fee', 'id', 'liquidity_basis', 'liquidity_usd', 'tokens']);
   assert.deepEqual(Object.keys(list.top_pools[0].tokens[0]).sort(), ['address', 'amount', 'decimals', 'symbol']);
   assert.equal(list.top_pools[0].id, A(7).toLowerCase());
   const broken = [
     file([row(ID(1), [token(WETH, '1.5'), token(USD, 1)])]),
-    file([row(ID(1), [token(WETH, 1, { decimals: 40 }), token(USD, 1)])]),
+    file([row(ID(1), [token(WETH, 1, { decimals: 256 }), token(USD, 1)])]),
+    file([row(ID(1), [token(WETH, 1), token(USD, 1)], { fee: -1 })]),
     file([row(ID(1), [token(WETH, 1)])]),
     file([row(ID(1), [token(WETH, 1), token(USD, 1)], { liquidity_basis: 'virtual' })]),
     file([row(ID(1), [token(WETH, 1), token(USD, 1)])], { chain_id: 56 }),
@@ -104,13 +106,18 @@ test('names are cleaned and cut, look-alike pools keep a short id and odd fees a
   const rows = merged([
     row(ID(8), [token(ZZZ, 1, { symbol: '<img src=x>Wonderful-Token-Name' }), token(USD, 1)], { fee: null }),
     row(ID(9), [token(WETH, 1), token(USD, 1)], { dex: 'DODO', fee: 1_000_000 }),
-    row(ID(10), [token(WETH, 1), token(USD, 1)], { dex: 'DODO', fee: 1_000_000 }),
+    row(ID(10), [token(WETH, 1), token(USD, 1)], { dex: 'DODO', fee: 8_388_608 }),
+    row(ID(13), [token(WETH, 1), token(USD, 1)], { dex: 'DODO', fee: 1_000_000 }),
+    row(ID(11), [token(AAA.replace(/.$/, 'f'), 1, { symbol: 'АAА' }), token(USD, 1)], { liquidity_usd: 3 }),
+    row(ID(12), [token(A(6), 1, { symbol: '𠀀'.repeat(13) }), token(USD, 1)], { liquidity_usd: 2 }),
   ]);
   const odd = rows.find(({ fee }) => fee === 'Variable');
   assert.equal(odd.pair, 'imgsrcxWonde…/USD');
   const dodo = rows.filter(({ exchange }) => exchange === 'DODO');
-  assert.deepEqual(dodo.map(({ fee }) => fee), ['–', '–']);
-  assert.ok(dodo.every(({ id }) => /^0x0{4}…\d{4}$/.test(id)));
+  assert.deepEqual(dodo.map(({ fee }) => fee).sort(), ['100%', '100%', '–'], 'a whole fee is shown, more than that is not a fee');
+  assert.match(rows.find(({ value }) => value[0] === 3).pair, /^АAА 0x/, 'Cyrillic letters do not hide a copied ticker');
+  assert.equal(rows.find(({ value }) => value[0] === 2).pair, `${'𠀀'.repeat(12)}…/USD`, 'a name is cut between characters');
+  assert.deepEqual(dodo.map(({ fee, id }) => fee === '100%' && /^0x0{4}…\d{4}$/.test(id) || fee === '–' && id === ''), [true, true, true]);
   assert.equal(odd.id, '');
   const html = poolTable(rows, 10);
   assert.doesNotMatch(html, /<img|0x[0-9a-f]{40}/i);

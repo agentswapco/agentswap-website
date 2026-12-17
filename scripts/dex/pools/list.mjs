@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { SOURCES } from '../onchain/sources.mjs';
 
 /** `amount` is in raw units, as decimal digits. @typedef {{ address: string, symbol: string | null, decimals: number | null, amount: string }} ListToken */
-/** `fee` is in millionths, null where it changes; `hooks` is only in pools of a shared contract, null without a hook.
+/** `fee` is in millionths, null where it changes, and above a million where the file has no real fee; `hooks` is only in pools of a shared contract, null without a hook.
  * @typedef {{ id: string, dex: string, fee: number | null, tokens: ListToken[], liquidity_usd: number, liquidity_basis: 'balances' | 'reserves' | 'positions', hooks?: string | null }} ListPool */
 /** @typedef {{ chain_id: number, generated_at: number, top_pools: ListPool[] }} List */
 /** Names and decimals read from token contracts where the list has none, by address. @typedef {Record<string, { symbol: string | null, decimals: number | null }>} ChainNames */
@@ -25,21 +25,24 @@ const MAX_POOLS = 1000;
 const isObject = (value) => typeof value === 'object' && value !== null;
 /** @param {unknown} value */
 const isDecimals = (value) => value === null || (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 36);
+/** The file has a byte for decimals; more than 36 cannot be used and counts as unknown. @param {unknown} value */
+const decimalsOf = (value) => (value === null || (Number.isInteger(value) && Number(value) > 36 && Number(value) <= 255) ? null : value);
 /** @param {number} time */
 const iso = (time) => new Date(time * 1000).toISOString();
 
 /** @param {unknown} token @returns {ListToken | null} */
 function keepToken(token) {
   if (!isObject(token) || !ADDRESS.test(token.address) || !AMOUNT.test(token.amount)) return null;
-  if (!(token.symbol === null || typeof token.symbol === 'string') || !isDecimals(token.decimals)) return null;
-  return { address: token.address.toLowerCase(), symbol: token.symbol, decimals: token.decimals, amount: token.amount };
+  const decimals = decimalsOf(token.decimals);
+  if (!(token.symbol === null || typeof token.symbol === 'string') || !isDecimals(decimals)) return null;
+  return { address: token.address.toLowerCase(), symbol: token.symbol, decimals: /** @type {number | null} */ (decimals), amount: token.amount };
 }
 
 /** @param {unknown} pool @returns {ListPool | null} */
 function keepPool(pool) {
   if (!isObject(pool) || !POOL_ID.test(pool.id) || typeof pool.dex !== 'string' || !BASES.includes(pool.liquidity_basis)) return null;
   if (!(Number.isFinite(pool.liquidity_usd) && pool.liquidity_usd >= 0)) return null;
-  if (!(pool.fee === null || (Number.isInteger(pool.fee) && pool.fee >= 0 && pool.fee <= 1_000_000))) return null;
+  if (!(pool.fee === null || (Number.isSafeInteger(pool.fee) && pool.fee >= 0))) return null;
   if (!(pool.hooks === undefined || pool.hooks === null || ADDRESS.test(pool.hooks))) return null;
   const tokens = Array.isArray(pool.tokens) ? pool.tokens.map(keepToken) : [];
   if (tokens.length < 2 || tokens.length > 8 || tokens.includes(null)) return null;
