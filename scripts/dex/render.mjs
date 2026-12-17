@@ -1,6 +1,6 @@
 /* Writes the DEX data section into the built site from the committed snapshot, daily readings and lists of the largest pools,
  * and adds the pages of single tokens and exchanges to the sitemap. Exports: buildDexPages. Dependencies: hub-page, exchanges/,
- * tokens/page, dashboard/, chains, onchain/sources, pools/list, data/dex-snapshot.json, data/dex/, data/dex-pools/. */
+ * tokens/page, taxes/, dashboard/, chains, onchain/sources, pools/list, data/dex-snapshot.json, data/dex/, data/dex-pools/, data/dex-taxes/. */
 // @ts-check
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -15,6 +15,8 @@ import { hubPage } from './hub-page.mjs';
 import { SOURCES } from './onchain/sources.mjs';
 import { loadStore } from './onchain/store.mjs';
 import { loadList, loadNames } from './pools/list.mjs';
+import { loadTaxes } from './taxes/list.mjs';
+import { taxFact, taxPages } from './taxes/page.mjs';
 import { indexed, tokenPage } from './tokens/page.mjs';
 
 /** @typedef {import('./tables.mjs').Row} Row */
@@ -37,14 +39,15 @@ async function writePages(destination, pages) {
 }
 
 /** One page for every token of every chain; each links to the tokens with the same ticker on the other chains. A link goes only to
- * a page that search engines may list, as the chain pages do. @param {Modelled[]} chains */
-function tokenPages(chains) {
+ * a page that search engines may list, as the chain pages do. @param {Modelled[]} chains
+ * @param {Map<string, import('./taxes/list.mjs').TaxRow>[]} taxes Measured taxes of each chain by address */
+function tokenPages(chains, taxes) {
   const all = chains.flatMap(({ chain, model }) => model.details.map((detail) => ({ chain, detail })));
   /** @param {string} ticker */
   const key = (ticker) => ticker.toUpperCase();
-  return chains.flatMap(({ chain, source, model }) => model.details.map((detail) => ({
+  return chains.flatMap(({ chain, source, model }, index) => model.details.map((detail) => ({
     path: detail.path, indexed: indexed(detail),
-    html: tokenPage({ chain, source, detail, days: model.days,
+    html: tokenPage({ chain, source, detail, days: model.days, tax: taxFact(chain, taxes[index].get(detail.address)),
       others: all.filter((other) => other.chain !== chain && key(other.detail.ticker) === key(detail.ticker) && indexed(other.detail)).map((other) => ({ chain: other.chain, path: other.detail.path })) }),
   })));
 }
@@ -88,6 +91,7 @@ export async function buildDexPages(destination) {
   if (unfinished.length) throw new Error(`The history of ${unfinished.join(', ')} is not complete: run scripts/dex/onchain/update.mjs`);
   const names = await loadNames();
   const lists = await Promise.all(listed.map(({ source }) => loadList(source.slug, source.chainId)));
+  const taxes = await Promise.all(listed.map(({ source }) => loadTaxes(source.slug, source.chainId)));
   /** @param {Store[]} days */
   const modelled = (days) => listed.map((entry, index) => ({
     ...entry, model: buildModel(days[index], entry.source, { list: lists[index], names: names[entry.source.chainId] ?? {} }),
@@ -106,5 +110,9 @@ export async function buildDexPages(destination) {
   await writeFile(join(directory, 'snapshot.json'), snapshot);
   const days = shared[0].model.days;
   const exchanges = exchangeDetails(venues).map((detail) => ({ path: detail.path, html: exchangePage(detail, days), indexed: true }));
-  await extendSitemap(destination, await writePages(destination, [...tokenPages(own), ...exchanges]), days[days.length - 1]);
+  const taxed = taxPages(own.map(({ chain, source, model }, index) => ({ chain, list: taxes[index],
+    names: { ...Object.fromEntries((lists[index]?.top_pools ?? []).flatMap(({ tokens }) => tokens.map(({ address, symbol }) => [address, { symbol }]))), ...names[source.chainId] },
+    pages: new Map(model.details.map(({ address, ticker, path }) => [address, { ticker, path }])) })));
+  const measured = taxes.map((list) => new Map((list?.tokens ?? []).map((row) => [row.token, row])));
+  await extendSitemap(destination, await writePages(destination, [...tokenPages(own, measured), ...exchanges, ...taxed]), days[days.length - 1]);
 }

@@ -21,11 +21,11 @@ import { exchangeTable, latest, poolTable, tokenTable } from './rows.mjs';
 
 const POOLS_LISTED = 100;
 
-/** @param {Chain | 'exchanges'} [current] None on the page for all chains */
+/** @param {Chain | 'exchanges' | 'taxes'} [current] None on the page for all chains */
 export function chainTabs(current) {
   const here = (/** @type {boolean} */ yes) => (yes ? ' aria-current="page"' : '');
   const links = CHAINS.map((chain) => `<a href="/dex/${chain.slug}"${here(chain === current)}>${chain.name}</a>`);
-  return `<nav class="tabs" aria-label="DEX data"><a href="/dex/"${here(!current)}>All chains</a>${links.join('')}<a href="/dex/exchanges"${here(current === 'exchanges')}>Exchanges</a></nav>`;
+  return `<nav class="tabs" aria-label="DEX data"><a href="/dex/"${here(!current)}>All chains</a>${links.join('')}<a href="/dex/exchanges"${here(current === 'exchanges')}>Exchanges</a><a href="/dex/taxes"${here(current === 'taxes')}>Token taxes</a></nav>`;
 }
 
 /** Range buttons for every chart on the page; hidden until the script is ready. */
