@@ -62,7 +62,7 @@ function taxTabs(chains, current) {
 const howCard = `<section class="card" aria-labelledby="how"><h2 id="how">How to read these figures</h2>
             <ul>
               <li>The AgentSwap Smart Router sends each token into the constant-product and concentrated pools that hold it, in a simulation, and records how much less a pool received than was sent. Some tokens state their tax in their contract, and some taxes are read from swaps on the chain; the Method column says which.</li>
-              <li>Tax is how much less a pool received than was sent, the highest figure over the pools that were tried: at most 24 constant-product and concentrated pools, never Uniswap V4 or other shared contracts. Taxed pools is the number of pools where a tax was found; Pools counts every pool that holds the token, including those that were not tried. 100% means that nothing of a simulated transfer arrived.</li>
+              <li>Tax is how much less a pool received than was sent, the highest figure over the pools that were tried: up to 24 constant-product and concentrated pools in a measurement, never Uniswap V4 or other shared contracts. Taxed pools is the number of pools where a tax was found, which can add up over several measurements; Pools counts every pool that holds the token, including those that were not tried. 100% means that nothing of a simulated transfer arrived.</li>
               <li>A token that sells its own fees into the pool during a sale can cost a seller more than this figure. A contract can change its tax at any time, so the date matters.</li>
               <li>The Smart Router lists tokens in at least one pool worth $2,000 or more by its estimate. A token that is not listed has no result here, which does not mean that it has no tax. The wrapped native coin and stablecoins are not measured. Estimates and records that do not say how they were made are left out.</li>
               <li>Names come from the token contracts and are not checked: compare the full contract address before you trade.</li>
@@ -100,7 +100,9 @@ function chainPage(chains, entry) {
   const taxed = rows.filter(({ tax_bps: bps }) => bps > 0);
   const table = taxTable([entry], (_, { tax_bps: bps }) => bps > 0, false);
   const heading = `${chain.name} Token Taxes`;
-  const description = `Token transfer taxes on ${chain.name} measured by the AgentSwap Smart Router: ${count(taxed.length)} tokens with a tax, listed with their full contract addresses, and ${count(rows.length - taxed.length)} without.`;
+  const description = taxed.length
+    ? `Token transfer taxes on ${chain.name} measured by the AgentSwap Smart Router: ${count(taxed.length)} tokens with a tax, listed with their full contract addresses, and ${count(rows.length - taxed.length)} without.`
+    : `Token transfer taxes on ${chain.name} measured by the AgentSwap Smart Router: no token with a tax, ${count(rows.length)} without.`;
   const body = `        ${taxTabs(chains, chain)}
         <p class="lead">Some tokens keep a part of every transfer. These are the tokens on <a href="/dex/${chain.slug}">${chain.name}</a> for which the AgentSwap Smart Router measured a tax when they were sent into a pool, with their full contract addresses.</p>
         <p class="asof">${taxes ? `From the Smart Router's file of ${listTime(taxes.generated_at)}. ` : ''}${reuseLine}</p>
