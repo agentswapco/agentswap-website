@@ -74,6 +74,68 @@
           <p>Simulation can change the selected winner. Long-running streams can also emit <code>keep_alive</code> and <code>refresh</code>.</p>
           <p>For exact-output quotes, use <code>POST /quote</code> with <code>quoteType: "exactOutput"</code>, <code>targetOut</code>, <code>maxIn</code>, and strict calldata policy. Exact-output streaming is not supported.</p>
         </section>
+        <section class="block mb-8" aria-labelledby="limits-title">
+          <h2 class="block-title" id="limits-title">## Access and rate limits</h2>
+          <p>MAS quotes need no account. <code>/quote</code> and <code>/quote/stream</code> share one request limit, and what a request carries decides which limit applies.</p>
+          <div class="table-scroll">
+            <table>
+              <caption class="text-dim">MAS quote access</caption>
+              <thead><tr><th scope="col">Request carries</th><th scope="col">Limit</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Nothing</th><td>Standard limit, per minute and IP address</td></tr>
+                <tr><th scope="row"><code>Authorization: Bearer &lt;wallet token&gt;</code></th><td>Higher limit, per minute and IP address</td></tr>
+                <tr><th scope="row"><code>X-Api-Key</code> with an issued MAS key</th><td>The key's own rate and monthly quota</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>A response to a request without a key names the limit applied to it in <code>X-RateLimit-Limit</code>. Read it there instead of hard-coding a number. Over the limit, MAS answers HTTP 429 with <code>Retry-After</code> in seconds and a JSON body whose <code>limit</code> is requests per minute:</p>
+<pre><code>{ "error": "rate limit exceeded", "limit": N, "hint": "..." }</code></pre>
+          <p>Wait for <code>Retry-After</code>, or one minute if your client cannot read the header, as in a browser. A sudden burst can also be refused with a 429 that has no JSON body; wait a few seconds and slow down.</p>
+          <p>With a key, a 429 without <code>Retry-After</code> means its monthly quota is used up, and HTTP 401 means the key is unknown. Smart Router keys are separate and do not work here.</p>
+        </section>
+        <section class="product-section" aria-labelledby="wallet-token">
+          <h2 id="wallet-token">Get a wallet token</h2>
+          <p>Any wallet controlled by a private key can raise its limit with one signature. It is free, sends no transaction, and grants no approval or spending right. The wallet signs this typed data with <code>eth_signTypedData_v4</code>; the domain has no <code>chainId</code>, so any connected network works.</p>
+<pre><code>{
+  "types": {
+    "EIP712Domain": [
+      { "name": "name", "type": "string" },
+      { "name": "version", "type": "string" }
+    ],
+    "Session": [
+      { "name": "wallet", "type": "address" },
+      { "name": "issuedAt", "type": "uint256" }
+    ]
+  },
+  "primaryType": "Session",
+  "domain": { "name": "AgentSwap meta-api", "version": "1" },
+  "message": { "wallet": "YOUR_WALLET_ADDRESS", "issuedAt": "UNIX_SECONDS" }
+}</code></pre>
+          <p>Exchange the signature for a token. <code>issuedAt</code> is the signed value as a JSON number, within five minutes of the current time. Other fields are rejected.</p>
+<pre><code>curl https://meta-api.agentswap.co/auth/wallet-session \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "address": "YOUR_WALLET_ADDRESS",
+    "issuedAt": UNIX_SECONDS,
+    "signature": "0xSIGNATURE"
+  }'
+
+<span class="comment"># 200</span>
+{ "token": "...", "address": "0x...", "expiresAt": UNIX_SECONDS, "limitPerMin": N }</code></pre>
+          <p>Send the token as <code>Authorization: Bearer &lt;token&gt;</code> on quote requests until <code>expiresAt</code>, 12 hours after issue, then sign again. An expired or invalid token does not fail the quote: MAS serves it at the standard limit and adds <code>X-Wallet-Session: invalid</code>.</p>
+          <div class="table-scroll">
+            <table>
+              <caption class="text-dim">Refusals of the token request</caption>
+              <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">400</th><td>Malformed body, or <code>issuedAt</code> is more than five minutes off</td></tr>
+                <tr><th scope="row">401</th><td>The signature is not from <code>address</code>. Smart-contract wallets (EIP-1271) are not supported</td></tr>
+                <tr><th scope="row">404</th><td>Wallet tokens are not offered; keep quoting without one</td></tr>
+                <tr><th scope="row">429</th><td>Too many tokens requested from this IP address in the past hour. Reuse a token until it expires</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
         <section class="block mb-8" aria-labelledby="catalog-title">
           <h2 class="block-title" id="catalog-title">## Smart Router and discovery</h2>
 <pre><code><span class="comment"># Public, read-only discovery</span>

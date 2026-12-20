@@ -168,6 +168,8 @@ Multi-aggregator quotes: https://meta-api.agentswap.co
 POST /quote (JSON) or POST /quote/stream (SSE).
 Use camelCase fields: chainId, tokenIn, tokenOut, amountIn,
 taker, slippageBps. API amounts are decimal strings in raw token units.
+No key is needed. Quotes are limited per IP address: on HTTP 429 wait
+for Retry-After. One free wallet signature raises the limit.
 API guide: https://agentswap.co/docs/api
 
 Smart Router and token catalog: https://api.agentswap.co
@@ -178,8 +180,9 @@ CLI: cargo install agentswap
 MCP server: agentswap mcp
 Inspect policy before preparing a trade or intent.
 CLI guide: https://agentswap.co/docs/cli
-CLI quotes use Smart Router. Every amount is an integer in the
-token's smallest unit, and the chain is selected with --chainid.
+CLI quotes use Smart Router, and the multi-aggregator API on BNB Smart
+Chain (56). Every amount is an integer in the token's smallest unit,
+and the chain is selected with --chainid.
 Policy guide: https://docs.agentswap.co/proxy/agent-delegation/
 Execution requires --allow-trade and an active owner-granted policy.
 Set --max-amount in raw input units before enabling execution.
