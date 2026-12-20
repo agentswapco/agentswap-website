@@ -81,7 +81,11 @@
     },
     {
       "name": "smart_router_auth",
-      "description": "Smart Router quote requests require X-API-Key; CLI quote commands use Smart Router, not MAS."
+      "description": "Smart Router quote requests require X-API-Key. CLI quote commands use Smart Router, and MAS on BNB Smart Chain (56)."
+    },
+    {
+      "name": "quote_rate_limit",
+      "description": "MAS quotes need no key and are limited per IP address. HTTP 429 carries Retry-After and the limit per minute; a wallet token raises the limit. See https://agentswap.co/docs/api#wallet-token."
     },
     {
       "name": "relayed_execution",
