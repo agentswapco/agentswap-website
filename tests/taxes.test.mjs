@@ -57,7 +57,8 @@ test('a tax page cleans names, marks a copied ticker, links by address and shows
   const [hub, base, arbitrum] = taxPages(chains);
   assert.deepEqual([hub.path, base.path, arbitrum.path, base.indexed, arbitrum.indexed], ['/dex/taxes', '/dex/taxes/base', '/dex/taxes/arbitrum', true, false]);
   assert.match(base.html, new RegExp(`<b><a href="/dex/base/aaa">AAA</a></b></th><td data-value="250">2.5%</td><td data-value="1">1</td><td data-value="3">3</td><td class="left"><code class="address">${A(2)}</code></td>`));
-  assert.match(base.html, /<td data-value="10000">100%<span class="id">nothing arrived<\/span><\/td>/);
+  assert.match(base.html, /<td data-value="10000"><span class="id">Our router cannot trade this token\.<\/span><\/td>/);
+  assert.doesNotMatch(base.html, /100%|nothing arrived/i, 'a full rate is not shown as a tax');
   assert.match(base.html, /<b>USDС<\/b><span class="id">not the listed USDC<\/span>/, 'a look-alike name says that it is another token');
   assert.match(base.html, /<b>scriptalert1…<\/b>/);
   assert.match(base.html, /<b>NAMED<\/b>/, 'a name read from the contract fills a missing one');
@@ -70,7 +71,7 @@ test('a tax page cleans names, marks a copied ticker, links by address and shows
   assert.doesNotMatch(hub.html, /0x3{40}/);
   assert.equal(taxFact(BASE, tokens[0]), '<a href="/dex/taxes/base">None measured</a>, Dec 17, 2026');
   assert.equal(taxFact(BASE, tokens[1]), '<a href="/dex/taxes/base">A pool received 2.5% less</a>, Dec 17, 2026');
-  assert.equal(taxFact(BASE, tokens[3]), '<a href="/dex/taxes/base">Nothing of a simulated transfer arrived</a>, Dec 17, 2026');
+  assert.equal(taxFact(BASE, tokens[3]), '<a href="/dex/taxes/base">Our router cannot trade this token.</a> Dec 17, 2026');
   assert.equal(taxFact(BASE, undefined), null, 'a token without a result gets no statement');
 });
 
