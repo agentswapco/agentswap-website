@@ -1,9 +1,11 @@
 /* Arithmetic checks for the calculators.
  * Entry point: node --test tests/*.test.mjs. Dependencies: Node.js test runner, js/tools modules. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { formatNumber, formatUsd, parseNumber } from '../js/tools/format.js';
+import { NETWORKS } from '../js/tools/networks.js';
 import { bpsToPercent, minimumReceived, percentToBps, slippagePercent } from '../js/tools/slippage-math.js';
 import { fromBaseUnits, toBaseUnits } from '../js/tools/unit-math.js';
 
@@ -20,6 +22,17 @@ test('a decimal comma is refused, complete thousands groups are not', () => {
   }
   assert.equal(parseNumber('1,000,000.25'), 1000000.25);
   assert.equal(toBaseUnits('1,000,000,000', 0), 1000000000n);
+});
+
+test('the gas fee page names every network of the calculator, and its links select one of them', () => {
+  const html = readFileSync(new URL('../tools/gas-fee-calculator.html', import.meta.url), 'utf8');
+  const matches = (pattern) => [...html.matchAll(pattern)].map((match) => match[1]).sort();
+  const ids = NETWORKS.map(({ id }) => String(id)).sort();
+  assert.deepEqual(matches(/<option value="(\d+)">[A-Z][^<]*<\/option>(?=[\s\S]*id="tx-type")/g), ids);
+  assert.deepEqual(matches(/id="usd-(\d+)"/g), ids);
+  const linked = matches(/data-network="(\d+)"/g);
+  assert.ok(linked.length > 0);
+  for (const id of linked) assert.ok(ids.includes(id), id);
 });
 
 test('small values keep their digits and never use exponents', () => {

@@ -6,12 +6,12 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Calculate the gas fee for a transfer, approval or swap in native token and US dollars, with live gas prices on Ethereum, Base, BNB Smart Chain and six more.">
-    <meta property="og:title" content="Gas Fee Calculator for Ethereum, Base, BNB and L2s | AgentSwap">
-    <meta property="og:description" content="Calculate the gas fee for a transfer, approval or swap in native token and US dollars, with live gas prices on Ethereum, Base, BNB Smart Chain and six more.">
+    <meta name="description" content="Calculate ETH, BSC, Polygon, Base and Arbitrum gas fees in the native token and US dollars. Live gas prices on nine networks for transfers, approvals and swaps.">
+    <meta property="og:title" content="Gas Fee Calculator: ETH, BSC, Polygon, Base, Arbitrum | AgentSwap">
+    <meta property="og:description" content="Calculate ETH, BSC, Polygon, Base and Arbitrum gas fees in the native token and US dollars. Live gas prices on nine networks for transfers, approvals and swaps.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://agentswap.co/tools/gas-fee-calculator">
-    <title>Gas Fee Calculator for Ethereum, Base, BNB and L2s | AgentSwap</title>
+    <title>Gas Fee Calculator: ETH, BSC, Polygon, Base, Arbitrum | AgentSwap</title>
     <link rel="canonical" href="https://agentswap.co/tools/gas-fee-calculator">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/css/style.css">
@@ -110,6 +110,44 @@
             </table>
           </div>
           <noscript><p>Live prices need JavaScript. The formula below works with any gas price you find in your wallet or a block explorer.</p></noscript>
+        </section>
+        <section class="product-section" aria-labelledby="by-network">
+          <h2 id="by-network">Gas fees by network</h2>
+          <p>One reading of each network, taken on December 22, 2026 at 09:58 UTC. Use the calculator above for the price now. The data fee that layer 2 networks add is not included.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Network</th><th scope="col" class="num">Gas price (gwei)</th><th scope="col" class="num">Send native token</th><th scope="col" class="num">Send ERC-20</th><th scope="col" class="num">Swap, one pool</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Ethereum</th><td class="num">0.143</td><td class="num">$0.0044</td><td class="num">$0.01</td><td class="num">$0.03</td></tr>
+                <tr><th scope="row">Base</th><td class="num">0.006</td><td class="num">$0.00018</td><td class="num">$0.00057</td><td class="num">$0.0013</td></tr>
+                <tr><th scope="row">Arbitrum One</th><td class="num">0.0203</td><td class="num">$0.00062</td><td class="num">$0.0019</td><td class="num">$0.0045</td></tr>
+                <tr><th scope="row">Optimism</th><td class="num">0.00101</td><td class="num">$0.000031</td><td class="num">$0.000096</td><td class="num">$0.00022</td></tr>
+                <tr><th scope="row">Robinhood Chain</th><td class="num">0.0201</td><td class="num">$0.00062</td><td class="num">$0.0019</td><td class="num">$0.0044</td></tr>
+                <tr><th scope="row">BNB Smart Chain</th><td class="num">0.05</td><td class="num">$0.00047</td><td class="num">$0.0014</td><td class="num">$0.0033</td></tr>
+                <tr><th scope="row">Polygon</th><td class="num">275</td><td class="num">$0.00032</td><td class="num">$0.00099</td><td class="num">$0.0023</td></tr>
+                <tr><th scope="row">Avalanche</th><td class="num">7.5</td><td class="num">$0.00089</td><td class="num">$0.0028</td><td class="num">$0.0064</td></tr>
+                <tr><th scope="row">Arc</th><td class="num">25</td><td class="num">$0.00053</td><td class="num">$0.0016</td><td class="num">$0.0038</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="ethereum">ETH gas fees</h3>
+          <p>Ethereum gas is paid in ETH. The price per unit is a base fee, which the network sets for each block and burns, plus a tip for the validator. The base fee rises after full blocks and falls after quiet ones, so the same transfer can cost many times more on a busy day.</p>
+          <p><a href="#calculator" data-network="1">Calculate an ETH gas fee &uarr;</a></p>
+          <h3 id="bnb-smart-chain">BSC gas fees</h3>
+          <p>BNB Smart Chain, also called BSC, charges gas in BNB. At 0.05 gwei, sending a BEP-20 token with 65,000 gas costs 3,250 gwei, or 0.00000325 BNB.</p>
+          <p><a href="#calculator" data-network="56">Calculate a BSC gas fee &uarr;</a></p>
+          <h3 id="polygon">Polygon gas fees</h3>
+          <p>Polygon charges gas in POL, which replaced MATIC. Its gas price looks high in gwei because one POL is worth only a few cents. At 275 gwei, a swap that uses 150,000 gas costs 0.04125 POL, well under one cent at the price of that day.</p>
+          <p><a href="#calculator" data-network="137">Calculate a Polygon gas fee &uarr;</a></p>
+          <h3 id="base">Base gas fees</h3>
+          <p>Base charges gas in ETH. The total has two parts: the gas you see here, and a data fee for posting the transaction to Ethereum. The data fee moves with activity on Ethereum, not on Base.</p>
+          <p><a href="#calculator" data-network="8453">Calculate a Base gas fee &uarr;</a></p>
+          <h3 id="arbitrum">Arbitrum gas fees</h3>
+          <p>Arbitrum One also charges in ETH, and it counts the cost of posting data as extra gas units. A plain transfer therefore uses slightly more than 21,000 gas. Your wallet includes this in its estimate.</p>
+          <p><a href="#calculator" data-network="42161">Calculate an Arbitrum gas fee &uarr;</a></p>
+          <h3 id="robinhood-chain">Robinhood Chain gas fees</h3>
+          <p>Robinhood Chain is built with Arbitrum technology. Gas is paid in ETH, and data costs are inside the gas units, as on Arbitrum One. A tip set by your wallet is charged on top. ETH on Ethereum or Base cannot pay for a transaction there, so <a href="/guides/robinhood-chain#bridge">bridge some ETH first</a>.</p>
+          <p><a href="#calculator" data-network="4663">Calculate a Robinhood Chain gas fee &uarr;</a></p>
         </section>
         <section class="product-section" aria-labelledby="formula">
           <h2 id="formula">How a gas fee is calculated</h2>
