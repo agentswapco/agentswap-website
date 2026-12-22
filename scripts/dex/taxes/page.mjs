@@ -25,8 +25,10 @@ export const taxPath = (chain) => `${HUB}/${chain.slug}`;
 const rate = (bps) => `${Number((bps / 100).toFixed(2))}%`;
 /** @param {number} time Unix seconds */
 const day = (time) => new Date(time * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-/** In the words agreed with the Smart Router: a rate is what a pool received less, and a full one means that nothing arrived. @param {number} bps */
-const received = (bps) => (bps >= 10_000 ? 'Nothing of a simulated transfer arrived' : `A pool received ${rate(bps)} less`);
+/** The Smart Router's sentence for a full rate. It is no tax, and it does not say that holders cannot sell. */
+const UNTRADABLE = 'Our router cannot trade this token.';
+/** @param {number} bps */
+const untradable = (bps) => bps >= 10_000;
 
 /** A token with a page links to it; another shows the name in its contract, and says so when that copies a listed ticker.
  * @param {TaxChain} chain @param {TaxRow} row */
@@ -45,7 +47,7 @@ function taxTable(chains, keep, withChain) {
   const head = [{ text: 'Token' }, { text: 'Tax' }, { text: 'Taxed pools' }, { text: 'Pools' }, ...(withChain ? [{ text: 'Chain', left: true }] : []),
     { text: 'Contract', left: true, plain: true }, { text: 'Measured' }, { text: 'Method', left: true }];
   return { shown: rows.length, html: dataTable('taxes', head, rows.map(({ chain, row }) => [
-    { html: tokenCell(chain, row) }, { html: `${rate(row.tax_bps)}${row.tax_bps >= 10_000 ? '<span class="id">nothing arrived</span>' : ''}`, sort: row.tax_bps },
+    { html: tokenCell(chain, row) }, { html: untradable(row.tax_bps) ? `<span class="id">${UNTRADABLE}</span>` : rate(row.tax_bps), sort: row.tax_bps },
     { html: count(row.taxed_pools), sort: row.taxed_pools }, { html: count(row.pools), sort: row.pools },
     ...(withChain ? [{ html: `<a href="${taxPath(chain.chain)}">${chain.chain.name}</a>` }] : []),
     { html: `<code class="address">${row.token}</code>` }, { html: day(row.measured_at), sort: row.measured_at }, { html: METHODS[row.evidence] },
@@ -62,7 +64,8 @@ function taxTabs(chains, current) {
 const howCard = `<section class="card" aria-labelledby="how"><h2 id="how">How to read these figures</h2>
             <ul>
               <li>The AgentSwap Smart Router sends each token into the constant-product and concentrated pools that hold it, in a simulation, and records how much less a pool received than was sent. Some tokens state their tax in their contract, and some taxes are read from swaps on the chain; the Method column says which.</li>
-              <li>Tax is how much less a pool received than was sent, the highest figure over the pools that were tried: up to 24 constant-product and concentrated pools in a measurement, never Uniswap V4 or other shared contracts. Taxed pools is the number of pools where a tax was found, which can add up over several measurements; Pools counts every pool that holds the token, including those that were not tried. 100% means that nothing of a simulated transfer arrived.</li>
+              <li>Tax is how much less a pool received than was sent, the highest figure over the pools that were tried: up to 24 constant-product and concentrated pools in a measurement, never Uniswap V4 or other shared contracts. Taxed pools is the number of pools where a tax was found, which can add up over several measurements; Pools counts every pool that holds the token, including those that were not tried.</li>
+              <li>“${UNTRADABLE}” stands in place of a rate where nothing of our test transfers arrived. It does not say that holders cannot sell the token. These tokens are included in the number with a tax.</li>
               <li>A token that sells its own fees into the pool during a sale can cost a seller more than this figure. A contract can change its tax at any time, so the date matters.</li>
               <li>No tax found does not mean that a token can be sold: a contract can let people buy and refuse a sale some blocks later.</li>
               <li>The Smart Router lists tokens in at least one pool worth $2,000 or more by its estimate. A token that is not listed has no result here, which does not mean that it has no tax. The wrapped native coin and stablecoins are not measured. Estimates and records that do not say how they were made are left out.</li>
@@ -153,6 +156,9 @@ function hubPage(chains) {
 /** The pages for all chains and for each one. @param {TaxChain[]} chains */
 export const taxPages = (chains) => [hubPage(chains), ...chains.map((entry) => chainPage(chains, entry))];
 
+/** @param {number} bps */
+const taxText = (bps) => (untradable(bps) ? UNTRADABLE : bps ? `A pool received ${rate(bps)} less` : 'None measured');
+
 /** The fact on a token page, or null for a token without a measurement. @param {Chain} chain @param {TaxRow | undefined} row */
 export const taxFact = (chain, row) => (row
-  ? `<a href="${taxPath(chain)}">${row.tax_bps ? received(row.tax_bps) : 'None measured'}</a>, ${day(row.measured_at)}` : null);
+  ? `<a href="${taxPath(chain)}">${taxText(row.tax_bps)}</a>${untradable(row.tax_bps) ? '' : ','} ${day(row.measured_at)}` : null);
