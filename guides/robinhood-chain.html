@@ -36,7 +36,7 @@
       <main id="main" class="prose">
         <div class="docs-path"><a href="/guides/">guides</a>/robinhood-chain</div>
         <h1 class="page-title"><span aria-hidden="true"># </span>How to Trade on Robinhood Chain</h1>
-        <p class="lead">Robinhood Chain is an Ethereum layer 2 that anyone can use from an ordinary crypto wallet. To trade there you add the network, bring some ETH for gas, check the token's address, and swap on a decentralized exchange.</p>
+        <p class="lead">Robinhood Chain is an Ethereum layer 2 that anyone can use from an ordinary crypto wallet. To trade there you add the network, bring ETH for gas and a token to trade with, check addresses, and swap on a decentralized exchange.</p>
         <p class="byline">Network settings, bridge times and token addresses checked against the Robinhood Chain documentation on December 22, 2026. AgentSwap is not affiliated with Robinhood.</p>
         <section class="block mb-8" aria-labelledby="network">
           <h2 class="block-title" id="network">## 1. Add Robinhood Chain to your wallet</h2>
@@ -57,15 +57,16 @@
           <p>The public RPC is rate-limited. That is fine for a wallet. A bot or an indexer needs <a href="https://docs.robinhood.com/chain/connecting/">an endpoint from a provider</a>.</p>
         </section>
         <section class="block mb-8" aria-labelledby="bridge">
-          <h2 class="block-title" id="bridge">## 2. Bridge ETH for gas</h2>
-          <p>Gas is paid in ETH, and it has to be ETH on Robinhood Chain. ETH on Ethereum or Base does not count. The Robinhood Chain documentation lists these routes, among others:</p>
+          <h2 class="block-title" id="bridge">## 2. Bridge ETH for gas and a token to trade</h2>
+          <p>You need two things on Robinhood Chain. The first is a little ETH for gas; ETH on Ethereum or Base does not count. The second is the token you want to sell, usually USDG or WETH. The AgentSwap app sells WETH, not ETH, so do not bring only ETH.</p>
+          <p>The Robinhood Chain documentation lists these routes, among others:</p>
           <div class="table-scroll">
             <table>
               <thead><tr><th scope="col">Route</th><th scope="col">Time in</th><th scope="col">Good to know</th></tr></thead>
               <tbody>
                 <tr><th scope="row"><a href="https://portal.arbitrum.io/bridge?destinationChain=robinhood-chain&amp;sourceChain=ethereum">Arbitrum canonical bridge</a></th><td>About 10 minutes</td><td>From Ethereum only. Moving back takes about 7 days, plus a final transaction on Ethereum that costs gas</td></tr>
-                <tr><th scope="row"><a href="https://relay.link/bridge/robinhood">Relay</a>, <a href="https://across.to/?to=robinhood">Across</a></th><td>Seconds</td><td>Also from other networks. You rely on the bridge's own contracts and pay its fee</td></tr>
-                <tr><th scope="row"><a href="https://stargate.finance/">Stargate</a></th><td>Minutes</td><td>Moves tokens such as USDG between networks</td></tr>
+                <tr><th scope="row"><a href="https://relay.link/bridge/robinhood">Relay</a>, <a href="https://across.to/?to=robinhood">Across</a></th><td>Seconds</td><td>Also from other networks, such as Base. You can send one token and receive another, for example USDC to USDG. You rely on the bridge's own contracts and pay its fee</td></tr>
+                <tr><th scope="row"><a href="https://stargate.finance/">Stargate</a></th><td>Minutes</td><td>For tokens such as USDG. Use another route for the ETH you need for gas</td></tr>
               </tbody>
             </table>
           </div>
@@ -73,7 +74,7 @@
         </section>
         <section class="block mb-8" aria-labelledby="tokens">
           <h2 class="block-title" id="tokens">## 3. Check the token address</h2>
-          <p>Anyone can create a token with any name. Dozens of tokens on this chain use the symbol USDG, and only one is the stablecoin. Compare the full contract address, not the name or the logo. These are the two tokens most others trade against:</p>
+          <p>Anyone can create a token with any name. At least one other token on this chain copies the name and symbol of the USDG stablecoin. Compare the full contract address, not the name or the logo. These are the two tokens most others trade against:</p>
           <div class="table-scroll">
             <table>
               <thead><tr><th scope="col">Token</th><th scope="col">Contract address</th><th scope="col" class="num">Decimals</th></tr></thead>
@@ -92,14 +93,14 @@
             <li>Open the <a href="https://app.agentswap.co/">AgentSwap app</a>, connect your wallet and choose Robinhood Chain in the network menu. The app compares routes across exchanges.</li>
             <li>Choose the token you sell and the token you buy. Paste the contract address if the name is not unique.</li>
             <li>Read the expected output and the minimum received. If the minimum is far below the quote, lower the slippage tolerance. The <a href="/tools/slippage-calculator">slippage calculator</a> shows what a setting can cost you.</li>
-            <li>Approve the token if the app asks. Selling ETH needs no approval.</li>
+            <li>Approve the token when the app asks. This is a separate transaction, and it also costs gas.</li>
             <li>Confirm the swap in your wallet, then look it up in the <a href="https://robinhoodchain.blockscout.com">block explorer</a>.</li>
           </ol>
           <p>Want to see where the liquidity is first? The <a href="/dex/robinhood-chain">Robinhood Chain DEX list</a> shows each exchange, its measured pools and how they changed.</p>
         </section>
         <section class="product-section" aria-labelledby="stock-tokens">
           <h2 id="stock-tokens">Who can trade stock tokens?</h2>
-          <p>Stock tokens follow the price of a share or a fund. They are debt securities issued by Robinhood Assets (Jersey) Limited, and holding one gives you no rights in the share itself.</p>
+          <p>Stock tokens follow the price of a share or a fund. They are debt securities issued by Robinhood Assets (Jersey) Limited, and holding one gives you no rights in the share itself. You can lose some or all of the money you put in.</p>
           <p>Robinhood says they may not be offered or sold in the United States or to U.S. persons. Other places, including Canada, the United Kingdom and Switzerland, have restrictions too. Read <a href="https://robinhood.com/us/en/chain/">the issuer's notice</a> before you buy.</p>
         </section>
         <section class="product-section" aria-labelledby="problems">
@@ -118,7 +119,7 @@
           <h3>Which coin pays for gas on Robinhood Chain?</h3>
           <p>ETH. A token that calls itself the gas coin of Robinhood Chain is not one.</p>
           <h3>Can an AI agent trade there for me?</h3>
-          <p>Yes. You can let an agent trade on Robinhood Chain with a list of tokens, a spending cap and an expiry date that you set. Start with the <a href="/guides/claude-trading-bot">Claude trading bot guide</a>, and compare <a href="/guides/agent-wallet">the types of agent wallet</a>.</p>
+          <p>Yes. You can let an agent trade on Robinhood Chain with a list of tokens, a spending cap for each period and an expiry date that you set. Start with the <a href="/guides/claude-trading-bot">Claude trading bot guide</a>, and compare <a href="/guides/agent-wallet">the types of agent wallet</a>.</p>
         </section>
       </main>
       <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>
