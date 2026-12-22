@@ -94,6 +94,13 @@ function bind() {
     render();
   });
   field('network').addEventListener('change', () => { typed.clear(); render(); });
+  for (const link of document.querySelectorAll('[data-network]')) {
+    link.addEventListener('click', () => {
+      field('network').value = link.getAttribute('data-network') ?? '';
+      typed.clear();
+      render();
+    });
+  }
   document.getElementById('refresh')?.addEventListener('click', () => { forgetAnswers(); void loadAll(); });
   document.getElementById('gas-form')?.addEventListener('submit', (event) => event.preventDefault());
 }

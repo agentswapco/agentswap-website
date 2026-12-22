@@ -12,6 +12,7 @@ export const CHAINS = [
     explorer: 'https://robinhoodchain.blockscout.com', rpc: 'https://rpc.mainnet.chain.robinhood.com',
     intro: 'Robinhood Chain is an Ethereum layer 2 that uses ETH for gas. Wallets that support custom EVM networks can connect to it and trade on its decentralized exchanges.',
     notes: [
+      'New to this chain? <a href="/guides/robinhood-chain">How to trade on Robinhood Chain</a> covers the network settings, bridges and a first swap.',
       'The main tokens to trade against are WETH and USDG, a dollar stablecoin.',
       'Check the token address before buying. Dozens of tokens use the symbol USDG on this chain, and only one of them is the stablecoin.',
       'Keep some ETH on Robinhood Chain for gas. ETH held on Ethereum or Base cannot pay for transactions here.',
