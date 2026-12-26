@@ -1,0 +1,25 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://meta-api.agentswap.co",
+      "service-desc": [
+        {
+          "href": "https://agentswap.co/openapi.json",
+          "type": "application/json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://agentswap.co/docs/api",
+          "type": "text/html"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://meta-api.agentswap.co/health",
+          "type": "application/json"
+        }
+      ]
+    }
+  ]
+}

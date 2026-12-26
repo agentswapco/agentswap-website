@@ -92,6 +92,16 @@ agentswap policy --chainid 8453 --owner 0xOwner --agent 0xAgent</code></pre>
           <p>Tools: <code>quote</code>, <code>batch_quote</code>, <code>tokens</code>, <code>pools</code>, <code>trade</code>, <code>intent_place</code>, <code>intent_list</code>, <code>intent_status</code>, <code>policy</code>, <code>portfolio</code>, <code>grant_link</code>, <code>batch_sell_plan</code>, <code>batch_sell_run</code>, and <code>batch_sell_report</code>. Only <code>trade</code>, <code>intent_place</code>, and <code>batch_sell_run</code> can sign.</p>
           <p><code>trade</code> and <code>intent_place</code> need the agent's key, even for an unsigned preview: put <code>"--key-file", "/full/path/agent-signer.txt"</code> before <code>"mcp"</code>.</p>
           <p>The server uses the same credentials, trade opt-in, and amount caps as the CLI. Intent listing requires an owner or agent filter.</p>
+          <h3 id="remote-mcp">Quotes without an install</h3>
+          <p>MCP clients that support remote servers can use <code>https://meta-api.agentswap.co/mcp</code> over Streamable HTTP. It needs no key, never signs, and has two tools: <code>quote</code> and <code>supported_chains</code>. Quotes count against the <a href="/docs/api#limits-title">MAS limits</a>.</p>
+<pre><code>{
+  "mcpServers": {
+    "agentswap-quotes": {
+      "type": "http",
+      "url": "https://meta-api.agentswap.co/mcp"
+    }
+  }
+}</code></pre>
           <p><a href="/guides/claude-trading-bot">Connect Claude step by step &rarr;</a></p>
         </section>
         <p><a href="https://docs.agentswap.co/cli/commands/">Full command reference &rarr;</a> &nbsp; <a href="https://github.com/agentswapco/agentswap-cli">CLI source &rarr;</a></p>

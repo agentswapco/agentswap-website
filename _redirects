@@ -10,3 +10,6 @@
 /token/*         https://app.agentswap.co/token/:splat    301
 /tokens/*        https://app.agentswap.co/tokens/:splat   301
 /grant/*         https://app.agentswap.co/grant/:splat    301
+# The MCP server describes itself; these are the paths directories try on this host.
+/.well-known/mcp.json              https://meta-api.agentswap.co/mcp/server-card  302
+/.well-known/mcp/server-card.json  https://meta-api.agentswap.co/mcp/server-card  302

@@ -1,0 +1,10 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:agentswap.co:mcp:quotes",
+      "type": "application/mcp-server-card+json",
+      "url": "https://meta-api.agentswap.co/mcp/server-card"
+    }
+  ]
+}

@@ -65,7 +65,9 @@
     "proxy": "https://docs.agentswap.co/proxy/overview/",
     "agent_delegation": "https://docs.agentswap.co/proxy/agent-delegation/",
     "research": "https://research.agentswap.co/",
-    "x": "https://x.com/agentswapco"
+    "x": "https://x.com/agentswapco",
+    "openapi": "https://agentswap.co/openapi.json",
+    "mcp": "https://meta-api.agentswap.co/mcp"
   },
   "mcp": {
     "transport": "stdio",
@@ -85,12 +87,17 @@
     },
     {
       "name": "quote_rate_limit",
-      "description": "MAS quotes need no key and are limited per IP address. HTTP 429 carries Retry-After and the limit per minute; a wallet token raises the limit. See https://agentswap.co/docs/api#wallet-token."
+      "description": "MAS quotes need no key and are limited per IP address, over HTTP and MCP alike. HTTP 429 carries Retry-After, the limit and its window; a wallet token raises the limits. See https://agentswap.co/docs/api#wallet-token."
     },
     {
       "name": "relayed_execution",
       "description": "Agents sign off-chain. Relayers and solvers submit transactions and pay gas. Self-submission requires the submitting wallet to pay gas."
     }
   ],
-  "registrations": []
+  "registrations": [],
+  "mcp_remote": {
+    "transport": "streamable-http",
+    "url": "https://meta-api.agentswap.co/mcp",
+    "description": "Read-only quotes. No key needed; signs and sends nothing."
+  }
 }
