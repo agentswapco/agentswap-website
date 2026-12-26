@@ -13,7 +13,7 @@ import { versionAssets } from './version-assets.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = join(root, 'dist');
 const publicFiles = [
-  'index.html', 'favicon.svg', 'robots.txt', 'sitemap.xml',
+  'index.html', 'openapi.json', 'favicon.svg', 'robots.txt', 'sitemap.xml',
   'brand', 'css', 'docs', 'guides', 'js', 'tools', '.well-known',
   'install.sh', '_headers', '_redirects', '404.html',
 ];

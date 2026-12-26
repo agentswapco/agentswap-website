@@ -36,7 +36,7 @@
       <main id="main">
         <div class="docs-path">docs/api</div>
         <h1 class="page-title"># API Guide</h1>
-        <p>Choose the service that matches your integration. MAS compares aggregator routes; Smart Router supplies its own AMM route and the token catalog.</p>
+        <p>Choose the service that matches your integration. MAS compares aggregator routes; Smart Router supplies its own AMM route and the token catalog. The <a href="/openapi.json">OpenAPI description</a> covers MAS and the catalog.</p>
         <div class="table-scroll mb-8">
           <table>
             <caption class="text-dim">AgentSwap service endpoints</caption>
@@ -82,16 +82,16 @@
               <caption class="text-dim">MAS quote access</caption>
               <thead><tr><th scope="col">Request carries</th><th scope="col">Limit</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Nothing</th><td>Standard limit, per minute and IP address</td></tr>
-                <tr><th scope="row"><code>Authorization: Bearer &lt;wallet token&gt;</code></th><td>Higher limit, per minute and IP address</td></tr>
+                <tr><th scope="row">Nothing</th><td>Standard limits, per IP address</td></tr>
+                <tr><th scope="row"><code>Authorization: Bearer &lt;wallet token&gt;</code></th><td>Higher limits, per IP address</td></tr>
                 <tr><th scope="row"><code>X-Api-Key</code> with an issued MAS key</th><td>The key's own rate and monthly quota</td></tr>
               </tbody>
             </table>
           </div>
-          <p>A response to a request without a key names the limit applied to it in <code>X-RateLimit-Limit</code>. Read it there instead of hard-coding a number. Over the limit, MAS answers HTTP 429 with <code>Retry-After</code> in seconds and a JSON body whose <code>limit</code> is requests per minute:</p>
-<pre><code>{ "error": "rate limit exceeded", "limit": N, "hint": "..." }</code></pre>
-          <p>Wait for <code>Retry-After</code>, or one minute if your client cannot read the header, as in a browser. A sudden burst can also be refused with a 429 that has no JSON body; wait a few seconds and slow down.</p>
-          <p>With a key, a 429 without <code>Retry-After</code> means its monthly quota is used up, and HTTP 401 means the key is unknown. Smart Router keys are separate and do not work here.</p>
+          <p>A response to a request without a key names its limit per minute in <code>X-RateLimit-Limit</code>. Read it there instead of hard-coding a number. Over the limit, MAS answers HTTP 429 with <code>Retry-After</code> in seconds and a JSON body that names the limit reached and its <code>window</code>: <code>minute</code>, <code>hour</code> or <code>day</code>.</p>
+<pre><code>{ "error": "rate limit exceeded", "limit": N, "window": "minute", "retryAfter": SECONDS, "hint": "..." }</code></pre>
+          <p>Wait for <code>Retry-After</code>; <code>retryAfter</code> repeats it for browsers, which cannot read the header. A sudden burst can also be refused with a 429 that has no JSON body; wait a few seconds and slow down.</p>
+          <p>With a key, a 429 without <code>Retry-After</code> means its monthly quota is used up, and HTTP 401 means the key is unknown. An unknown key never raises a limit. Smart Router keys are separate and do not work here.</p>
           <p><a href="/docs/api-key">Request a MAS API key &rarr;</a></p>
         </section>
         <section class="product-section" aria-labelledby="wallet-token">
@@ -122,7 +122,7 @@
   }'
 
 <span class="comment"># 200</span>
-{ "token": "...", "address": "0x...", "expiresAt": UNIX_SECONDS, "limitPerMin": N }</code></pre>
+{ "token": "...", "address": "0x...", "expiresAt": UNIX_SECONDS, "limitPerMin": N, "limitPerHour": N, "limitPerDay": N }</code></pre>
           <p>Send the token as <code>Authorization: Bearer &lt;token&gt;</code> on quote requests until <code>expiresAt</code>, 12 hours after issue, then sign again. An expired or invalid token does not fail the quote: MAS serves it at the standard limit and adds <code>X-Wallet-Session: invalid</code>.</p>
           <div class="table-scroll">
             <table>
@@ -144,13 +144,13 @@ curl https://api.agentswap.co/api/chains
 curl https://api.agentswap.co/api/tokens
 curl 'https://api.agentswap.co/api/token-list?chain_id=8453'</code></pre>
           <p>Smart Router quotes use <code>POST /quote</code> with snake_case fields and an <code>X-API-Key</code> header. Check <code>route_executable</code> before using its <code>execution</code> payload.</p>
-          <p>Use <code>agentswap pricing</code> for current quota terms and <code>agentswap key-info</code> to inspect your API key usage.</p>
+          <p>A registered wallet gets free requests every UTC day. <code>agentswap key-info</code> shows what is left, and <code>agentswap pricing</code> the current quota terms.</p>
           <a href="https://docs.agentswap.co/services/smart-router/">Smart Router API and authentication &rarr;</a>
         </section>
         <section class="product-section" aria-labelledby="build-title">
           <h2 id="build-title">Build an agent or solver</h2>
           <p><a href="/docs/cli">CLI and MCP</a> expose quote, trade, intent, and policy tools. For direct protocol integration, start with the <a href="https://docs.agentswap.co/build/sign-an-order/">order signing guide</a> or <a href="https://docs.agentswap.co/build/fill-an-order/">solver integration guide</a>.</p>
-          <p>Machine-readable service links: <a href="/.well-known/agent-registration.json">agent metadata</a>.</p>
+          <p>Machine-readable: <a href="/openapi.json">OpenAPI description</a> of the endpoints on this page and <a href="/.well-known/agent-registration.json">agent metadata</a>.</p>
         </section>
       </main>
       <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>

@@ -1,0 +1,989 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentSwap API",
+    "version": "1.0.0",
+    "summary": "Swap quotes from several DEX aggregators, and the token catalog.",
+    "description": "MAS (meta-api.agentswap.co) compares aggregator routes and returns calldata. It does not sign or send transactions. Quotes need no account and are rate limited per IP address; a wallet token or an API key raises the limit. Amounts are decimal strings in the token's smallest unit. The same quotes are available to MCP clients at https://meta-api.agentswap.co/mcp.",
+    "contact": {
+      "name": "AgentSwap",
+      "url": "https://agentswap.co/docs/api"
+    }
+  },
+  "externalDocs": {
+    "description": "API guide",
+    "url": "https://agentswap.co/docs/api"
+  },
+  "servers": [
+    {
+      "url": "https://meta-api.agentswap.co"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Quotes",
+      "description": "Multi-aggregator quotes (MAS)."
+    },
+    {
+      "name": "Access",
+      "description": "Higher rate limits."
+    },
+    {
+      "name": "Catalog",
+      "description": "Chains and tokens known to Smart Router. Read-only."
+    },
+    {
+      "name": "Health"
+    }
+  ],
+  "paths": {
+    "/quote": {
+      "post": {
+        "operationId": "getQuote",
+        "tags": [
+          "Quotes"
+        ],
+        "summary": "Compare swap routes",
+        "description": "Returns the best executable route and every other route found. With `dryRun: true` each route is simulated; use the calldata only after `best.simulation.status` is `success`.",
+        "security": [
+          {},
+          {
+            "walletSession": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequest"
+              },
+              "example": {
+                "chainId": 8453,
+                "tokenIn": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "tokenOut": "0x4200000000000000000000000000000000000006",
+                "amountIn": "1000000",
+                "taker": "0x000000000000000000000000000000000000dEaD",
+                "slippageBps": 50,
+                "dryRun": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "At least one executable route.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests per minute allowed for this request. Absent when an API key was sent.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Wallet-Session": {
+                "description": "`invalid` when the bearer token is expired or unknown; the request was served at the standard limit.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "invalid"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidApiKey"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoRoute"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/NoSourceAnswered"
+          }
+        }
+      }
+    },
+    "/quote/stream": {
+      "post": {
+        "operationId": "streamQuotes",
+        "tags": [
+          "Quotes"
+        ],
+        "summary": "Compare swap routes as they arrive",
+        "description": "Exact input only. Server-sent events: `initial` (a QuoteResponse whose `best` can be null), `quote`, `sim_update`, `keep_alive`, `refresh` and `done`. Match `sim_update` to a route by provider.",
+        "security": [
+          {},
+          {
+            "walletSession": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamRequest"
+              },
+              "example": {
+                "chainId": 8453,
+                "tokenIn": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "tokenOut": "0x4200000000000000000000000000000000000006",
+                "amountIn": "1000000",
+                "taker": "0x000000000000000000000000000000000000dEaD",
+                "slippageBps": 50,
+                "dryRun": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event stream, open until `done`.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests per minute allowed for this request. Absent when an API key was sent.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Wallet-Session": {
+                "description": "`invalid` when the bearer token is expired or unknown; the request was served at the standard limit.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "invalid"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidApiKey"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoRoute"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/NoSourceAnswered"
+          }
+        }
+      }
+    },
+    "/auth/wallet-session": {
+      "post": {
+        "operationId": "createWalletSession",
+        "tags": [
+          "Access"
+        ],
+        "summary": "Exchange a wallet signature for a token",
+        "description": "The signature is `eth_signTypedData_v4` over the EIP-712 type `Session(address wallet,uint256 issuedAt)` in the domain `{name: \"AgentSwap meta-api\", version: \"1\"}`. It grants no spending right. Send the token as `Authorization: Bearer` on quote requests for 12 hours.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token issued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "description": "The signature is not from `address`. Smart-contract wallets (EIP-1271) are not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Wallet tokens are not offered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many tokens requested from this IP address in the past hour.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Service health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The service is up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chains": {
+      "servers": [
+        {
+          "url": "https://api.agentswap.co"
+        }
+      ],
+      "get": {
+        "operationId": "listChains",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Chains covered by Smart Router",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Chains.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Chain"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogRateLimited"
+          }
+        }
+      }
+    },
+    "/api/tokens": {
+      "servers": [
+        {
+          "url": "https://api.agentswap.co"
+        }
+      ],
+      "get": {
+        "operationId": "listKnownTokens",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Well-known tokens on all chains",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Tokens keyed by lower-case contract address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/KnownToken"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogRateLimited"
+          }
+        }
+      }
+    },
+    "/api/token-list": {
+      "servers": [
+        {
+          "url": "https://api.agentswap.co"
+        }
+      ],
+      "get": {
+        "operationId": "listChainTokens",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "All tokens of one chain",
+        "description": "The answer can be several megabytes.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "chain_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 8453
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tokens.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Token"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogRateLimited"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "walletSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token from `/auth/wallet-session`. Raises the limit for the caller's IP address."
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Api-Key",
+        "description": "MAS API key with its own rate and monthly quota. Request one at https://agentswap.co/docs/api-key."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The request is malformed or has an invalid value.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          },
+          "text/plain": {
+            "schema": {
+              "type": "string",
+              "description": "The body is not valid JSON."
+            }
+          }
+        }
+      },
+      "InvalidApiKey": {
+        "description": "The `X-Api-Key` value is unknown.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "invalid API key"
+            }
+          }
+        }
+      },
+      "NoRoute": {
+        "description": "The sources answered but none has an executable route.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "The JSON body does not match the request schema.",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Over the limit. A sudden burst can also be refused without a JSON body, and an exhausted monthly key quota has no `Retry-After`.",
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds to wait.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          "X-RateLimit-Limit": {
+            "description": "Requests per minute allowed for this request. Absent when an API key was sent.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/RateLimitError"
+            },
+            "example": {
+              "error": "rate limit exceeded",
+              "limit": 10,
+              "window": "minute",
+              "retryAfter": 37,
+              "hint": "..."
+            }
+          }
+        }
+      },
+      "CatalogRateLimited": {
+        "description": "Too many catalog requests from this IP address."
+      },
+      "NoSourceAnswered": {
+        "description": "No source answered in time.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "RateLimitError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Requests allowed in `window`."
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "minute",
+              "hour",
+              "day"
+            ]
+          },
+          "retryAfter": {
+            "type": "integer",
+            "description": "Seconds until the window resets."
+          },
+          "hint": {
+            "type": "string"
+          }
+        }
+      },
+      "QuoteRequest": {
+        "type": "object",
+        "required": [
+          "chainId",
+          "tokenIn",
+          "tokenOut",
+          "taker",
+          "slippageBps"
+        ],
+        "description": "Exact input needs `amountIn`. Exact output needs `quoteType: exactOutput`, `targetOut` and `maxIn` instead.",
+        "properties": {
+          "chainId": {
+            "type": "integer",
+            "enum": [
+              1,
+              56,
+              130,
+              4663,
+              5042,
+              8453,
+              42161
+            ],
+            "description": "Ethereum 1, BNB Smart Chain 56, Unichain 130, Robinhood Chain 4663, Arc 5042, Base 8453, Arbitrum One 42161."
+          },
+          "tokenIn": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "EVM address."
+          },
+          "tokenOut": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "EVM address."
+          },
+          "amountIn": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Amount to sell. Exact input only."
+          },
+          "targetOut": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Amount to buy. Exact output only."
+          },
+          "maxIn": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Most to sell. Exact output only."
+          },
+          "taker": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "Address that will execute the calldata."
+          },
+          "slippageBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "quoteType": {
+            "type": "string",
+            "enum": [
+              "exactInput",
+              "exactOutput"
+            ],
+            "default": "exactInput"
+          },
+          "calldataPolicy": {
+            "type": "string",
+            "enum": [
+              "strict",
+              "relaxedProviderMinReturn"
+            ],
+            "default": "strict",
+            "description": "`relaxedProviderMinReturn` lowers the minimum return inside the calldata to 1. Use it only when your own contract enforces a minimum output."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Simulate every route."
+          },
+          "firstN": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Executable routes to wait for before answering."
+          },
+          "clientId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._:-]*$",
+            "description": "Your name for the calling application."
+          },
+          "requestId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._:-]*$"
+          }
+        }
+      },
+      "StreamRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/QuoteRequest"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "keepAliveMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000,
+                "default": 0,
+                "description": "Keep the stream open this long."
+              },
+              "refreshIntervalMs": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 0,
+                "description": "Quote again at this interval; at least 1000 when `keepAliveMs` is set."
+              }
+            }
+          }
+        ],
+        "required": [
+          "amountIn"
+        ]
+      },
+      "QuoteResponse": {
+        "type": "object",
+        "required": [
+          "best",
+          "quotes",
+          "failures",
+          "elapsedMs"
+        ],
+        "properties": {
+          "best": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            },
+            "description": "All routes, including `best`."
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "dispatched": {
+            "type": "integer",
+            "description": "Sources asked."
+          },
+          "elapsedMs": {
+            "type": "integer"
+          },
+          "quoteType": {
+            "type": "string"
+          },
+          "calldataPolicy": {
+            "type": "string"
+          }
+        }
+      },
+      "Route": {
+        "type": "object",
+        "required": [
+          "provider",
+          "amountOut",
+          "target",
+          "calldata",
+          "value",
+          "simulation"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "amountIn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required input of an exact-output quote."
+          },
+          "amountOut": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Expected output."
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "Contract to call."
+          },
+          "approveTarget": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Spender to approve; `target` when null."
+          },
+          "calldata": {
+            "type": "string",
+            "description": "Hex call data."
+          },
+          "value": {
+            "type": "string",
+            "description": "Native amount to send, in wei."
+          },
+          "gasEstimate": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "simulation": {
+            "$ref": "#/components/schemas/Simulation"
+          }
+        }
+      },
+      "Simulation": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "reverted",
+              "slotNotFound",
+              "rpcError",
+              "notConfigured",
+              "disabled",
+              "pending"
+            ]
+          },
+          "actualOutput": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "simBlock": {
+            "type": "integer"
+          }
+        }
+      },
+      "WalletSessionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "issuedAt",
+          "signature"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "EVM address."
+          },
+          "issuedAt": {
+            "type": "integer",
+            "description": "The signed value: Unix seconds, within five minutes of the current time."
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{130}$"
+          }
+        }
+      },
+      "WalletSession": {
+        "type": "object",
+        "required": [
+          "token",
+          "address",
+          "expiresAt",
+          "limitPerMin"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "EVM address."
+          },
+          "expiresAt": {
+            "type": "integer",
+            "description": "Unix seconds."
+          },
+          "limitPerMin": {
+            "type": "integer"
+          },
+          "limitPerHour": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "limitPerDay": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "Chain": {
+        "type": "object",
+        "required": [
+          "chain_id",
+          "name"
+        ],
+        "properties": {
+          "chain_id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "dex_count": {
+            "type": "integer"
+          },
+          "dexes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pool_count": {
+            "type": "integer"
+          },
+          "executor": {
+            "type": "string"
+          }
+        }
+      },
+      "KnownToken": {
+        "type": "object",
+        "required": [
+          "chain_id",
+          "symbol",
+          "decimals"
+        ],
+        "properties": {
+          "chain_id": {
+            "type": "integer"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer"
+          }
+        }
+      },
+      "Token": {
+        "type": "object",
+        "required": [
+          "chain_id",
+          "address",
+          "symbol",
+          "decimals"
+        ],
+        "properties": {
+          "chain_id": {
+            "type": "integer"
+          },
+          "address": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "EVM address."
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

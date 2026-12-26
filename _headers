@@ -1,2 +1,10 @@
 /install.sh
   Content-Type: text/plain; charset=utf-8
+/openapi.json
+  Access-Control-Allow-Origin: *
+/.well-known/*
+  Access-Control-Allow-Origin: *
+/.well-known/api-catalog
+  Content-Type: application/linkset+json
+/.well-known/ai-catalog.json
+  Content-Type: application/ai-catalog+json
