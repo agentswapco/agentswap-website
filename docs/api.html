@@ -92,6 +92,7 @@
 <pre><code>{ "error": "rate limit exceeded", "limit": N, "hint": "..." }</code></pre>
           <p>Wait for <code>Retry-After</code>, or one minute if your client cannot read the header, as in a browser. A sudden burst can also be refused with a 429 that has no JSON body; wait a few seconds and slow down.</p>
           <p>With a key, a 429 without <code>Retry-After</code> means its monthly quota is used up, and HTTP 401 means the key is unknown. Smart Router keys are separate and do not work here.</p>
+          <p><a href="/docs/api-key">Request a MAS API key &rarr;</a></p>
         </section>
         <section class="product-section" aria-labelledby="wallet-token">
           <h2 id="wallet-token">Get a wallet token</h2>
