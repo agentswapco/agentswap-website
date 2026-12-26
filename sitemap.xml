@@ -7,8 +7,13 @@
   </url>
   <url>
     <loc>https://agentswap.co/docs/api</loc>
-    <lastmod>2026-09-06</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://agentswap.co/docs/api-key</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://agentswap.co/docs/chains</loc>

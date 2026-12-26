@@ -5,9 +5,9 @@
     "lines": [
       58
     ],
-    "sha256": "91baff43d49886ec108fc86c43b296538acc14fa593879d315ac5a85d8c8e3d8",
+    "sha256": "cc1e440d17113d36c98e9ba72d78c8fe19e1c1aa92fd2950217dc7e810b8dbf1",
     "reason": "Reviewed public EVM token addresses in API documentation example. Exact artifact bytes only; changes require another review.",
-    "reviewed": "2026-12-21",
+    "reviewed": "2026-12-26",
     "findings": 1
   }
 ]

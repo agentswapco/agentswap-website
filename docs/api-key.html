@@ -1,0 +1,98 @@
+<!-- API key request form for the MAS quote API.
+     Exports: request form and site navigation.
+     Dependencies: shared static CSS, js/api-key.js, functions/api/key-request.js. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Request a key for the AgentSwap MAS quote API when you need more than the standard per-IP limit. A key has its own rate and monthly quota.">
+    <meta property="og:title" content="Request an API Key | AgentSwap">
+    <meta property="og:description" content="Request a key for the AgentSwap MAS quote API when you need more than the standard per-IP limit. A key has its own rate and monthly quota.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://agentswap.co/docs/api-key">
+    <title>Request an API Key | AgentSwap</title>
+    <link rel="canonical" href="https://agentswap.co/docs/api-key">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tools.css">
+    <script type="module" src="/js/api-key.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="site-shell">
+      <nav class="site-nav" aria-label="Main navigation">
+        <div class="site-nav-inner">
+          <a class="site-brand" href="/"><img src="/brand/mark.svg" width="24" height="24" alt=""> AgentSwap</a>
+          <a href="https://docs.agentswap.co/">docs</a>
+          <a href="/docs/api">api</a>
+          <a href="/docs/cli">cli &amp; mcp</a>
+          <a href="/docs/chains">chains</a>
+          <a href="/tools/">tools</a>
+          <a href="/guides/">guides</a>
+          <a href="/dex/">dex data</a>
+          <a class="text-green" href="https://app.agentswap.co/">launch app &rarr;</a>
+        </div>
+      </nav>
+      <main id="main" class="prose">
+        <div class="docs-path"><a href="/docs/api">docs/api</a>/key</div>
+        <h1 class="page-title"><span aria-hidden="true"># </span>Request an API Key</h1>
+        <p class="lead">Use a key when your integration needs more MAS quotes than the standard limit for one IP address. A key has its own rate and monthly quota.</p>
+        <section class="block mb-8" aria-labelledby="form-title">
+          <h2 class="block-title" id="form-title">## Your integration</h2>
+          <noscript><p class="form-error">This form needs JavaScript.</p></noscript>
+          <form id="key-form" method="post" action="/api/key-request">
+            <div class="tool-form">
+              <div>
+                <label for="contact">Email or Telegram</label>
+                <input id="contact" name="contact" autocomplete="email" minlength="3" maxlength="120" required>
+              </div>
+              <div>
+                <label for="project">Project name or website</label>
+                <input id="project" name="project" autocomplete="organization" minlength="2" maxlength="200" required>
+              </div>
+              <div>
+                <label for="volume">Quote requests you expect</label>
+                <select id="volume" name="volume" required>
+                  <option value="">Choose a range</option>
+                  <option value="under-10k">Under 10,000 a day</option>
+                  <option value="10k-100k">10,000 to 100,000 a day</option>
+                  <option value="100k-1m">100,000 to 1 million a day</option>
+                  <option value="over-1m">Over 1 million a day</option>
+                </select>
+              </div>
+              <div>
+                <label for="address">Server IP address (optional)</label>
+                <input id="address" name="address" autocomplete="off" maxlength="45" aria-describedby="address-hint">
+                <p id="address-hint" class="hint">Add it if your requests are answered with HTTP 403.</p>
+              </div>
+              <div class="wide">
+                <label for="useCase">What you are building, and on which chains</label>
+                <textarea id="useCase" name="useCase" rows="4" minlength="10" maxlength="900" required></textarea>
+              </div>
+              <div hidden>
+                <label for="website">Leave this empty</label>
+                <input id="website" name="website" tabindex="-1" autocomplete="off">
+              </div>
+            </div>
+            <p id="key-error" class="form-error" role="alert"></p>
+            <div class="tool-actions"><button type="submit">Send request</button></div>
+            <p class="hint">Your answers go to the AgentSwap team and are used to answer this request.</p>
+          </form>
+          <div id="key-done" tabindex="-1" hidden>
+            <p><strong class="text-green">Request sent.</strong> We will reply to the contact you gave. Your reference is <code id="key-reference"></code>.</p>
+          </div>
+        </section>
+        <section class="product-section" aria-labelledby="without">
+          <h2 id="without">Higher limits without a key</h2>
+          <p>A wallet signature raises the limit for your IP address at once. It is free and sends no transaction. <a href="/docs/api#wallet-token">Get a wallet token &rarr;</a></p>
+        </section>
+        <section class="product-section" aria-labelledby="router">
+          <h2 id="router">Smart Router keys are separate</h2>
+          <p>This form is for MAS, at <code>meta-api.agentswap.co</code>. For Smart Router, at <code>api.agentswap.co</code>, register a key yourself with <code>agentswap register</code>. <a href="/docs/cli">CLI guide &rarr;</a></p>
+        </section>
+      </main>
+      <footer class="site-footer">AgentSwap &mdash; your proxy, your agent, your rules &mdash; <a href="https://docs.agentswap.co/">documentation</a> &mdash; <a href="https://research.agentswap.co/">research</a> &mdash; <a href="https://x.com/agentswapco" aria-label="AgentSwap on X">X</a></footer>
+    </div>
+  </body>
+</html>
