@@ -5,9 +5,21 @@
     "lines": [
       58
     ],
-    "sha256": "cc1e440d17113d36c98e9ba72d78c8fe19e1c1aa92fd2950217dc7e810b8dbf1",
+    "sha256": "1ad4430d61f3bf94c5613263f6297bf9afd5255df10951b762143b7685677a56",
     "reason": "Reviewed public EVM token addresses in API documentation example. Exact artifact bytes only; changes require another review.",
     "reviewed": "2026-12-26",
     "findings": 1
+  },
+  {
+    "path": "openapi.json",
+    "rule": "generic-api-key",
+    "lines": [
+      66,
+      151
+    ],
+    "sha256": "338f5dbd95edeb6493b153e5060553269ff8989ac633c7053a6826b86d4f1ee8",
+    "reason": "Reviewed public EVM token addresses in OpenAPI request examples. Exact artifact bytes only; changes require another review.",
+    "reviewed": "2026-12-26",
+    "findings": 2
   }
 ]
